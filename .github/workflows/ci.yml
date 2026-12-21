@@ -1,0 +1,55 @@
+# CI do jdkm: testes no Windows (junctions e APIs de verdade) e no Linux,
+# verificação de vulnerabilidades e build dos executáveis.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      # O detector de corridas (-race) precisa de compilador C; roda só no Linux.
+      - name: go test (Linux, com -race)
+        if: runner.os == 'Linux'
+        run: go test -race -count=1 ./...
+      - name: go test (Windows)
+        if: runner.os == 'Windows'
+        run: go test -count=1 -v ./...
+
+  vulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - run: GOOS=windows go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  build:
+    needs: [test, vulncheck]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: ./scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jdkm-windows
+          path: dist/
