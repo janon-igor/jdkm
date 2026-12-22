@@ -35,10 +35,12 @@ jobs:
         run: go test -count=1 -v ./...
 
   # Baixa a Temurin de verdade e abre os terminais de cada distribuição, em
-  # x64 e ARM. São uns 400 MB por item, então roda só nos pull requests e no
-  # main.
+  # x64 e ARM. São uns 600 MB por item, então roda só nos pull requests, no
+  # main e nos envios com [distros] na mensagem do commit.
   distros:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'pull_request' || github.ref == 'refs/heads/main' ||
+      contains(github.event.head_commit.message, '[distros]')
     strategy:
       fail-fast: false
       matrix:

@@ -56,8 +56,8 @@ Para ver as telas de um teste: `JDKM_SHOW_OUTPUT=1 go test -v -run <teste>
 | `scripts/teste-conteiner.sh <imagem>` | tudo isso num contêiner da distribuição, com um usuário comum e como root |
 
 O CI roda o `teste-conteiner.sh` em Ubuntu 24.04, Debian 13, Fedora 43 e
-Alpine 3.22, em x64 e ARM, nos pull requests e no `main`. São uns 600 MB de
-download por item.
+Alpine 3.22, em x64 e ARM, nos pull requests, no `main` e nos envios com `[distros]` na
+mensagem do commit. São uns 600 MB de download por item.
 
 O roteiro de teste à mão está em [linux.md](linux.md#teste-à-mão).
 
