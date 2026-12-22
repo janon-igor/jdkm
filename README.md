@@ -1,13 +1,14 @@
 # jdkm
 
-Gerenciador de versões do Java JDK para Windows, só de linha de comando, no
-estilo do [nvm-windows](https://github.com/coreybutler/nvm-windows). Escrito
-em Go, gera um `jdkm.exe` único, que não depende de Java nem de nenhum
-runtime instalado.
+Gerenciador de versões do Java JDK para **Windows** e **Linux**, só de linha
+de comando, no estilo do
+[nvm-windows](https://github.com/coreybutler/nvm-windows). Escrito em Go, gera
+um executável único (`jdkm.exe` ou `jdkm`), que não depende de Java nem de
+nenhum runtime instalado.
 
 ```
 C:\> jdkm list
- jdkm 0.1.0
+ jdkm 0.2.0
  JDK padrão: Temurin 21.0.5 (x64)
  ------------------------------------------------------------
      Nº  Fornecedor  Versão    Pasta
@@ -15,7 +16,7 @@ C:\> jdkm list
       2  Temurin     25.0.1    ...\temurin-25.0.1
 
 C:\> jdkm update 2
- jdkm 0.1.0
+ jdkm 0.2.0
  JDK padrão: Temurin 21.0.5 (x64)
  ------------------------------------------------------------
  Trocando para 2 - Temurin 25.0.1 ...
@@ -25,25 +26,23 @@ C:\> jdkm update 2
 
 ## Sistemas operacionais
 
-O jdkm está sendo feito para **Windows** e para **Linux**. Hoje só a parte do
-Windows está escrita; a do Linux está planejada.
-
 | Sistema | Situação hoje |
 | --- | --- |
-| **Windows 10 e 11, x64** | **Pronto para testar.** Fases 0 e 1 escritas. Os testes automáticos passam no Windows Server 2022 e 2025 (CI do GitHub). O teste à mão (seção 9) ainda não foi feito |
+| **Windows 10 e 11, x64** | **Pronto para testar.** Os testes automáticos passam no Windows Server 2022 e 2025 (CI do GitHub). O teste à mão (seção 9) ainda não foi feito |
 | Windows 10 e 11, ARM64 | O `jdkm-arm64.exe` é compilado, mas nunca rodou num computador ARM |
-| **Linux: Ubuntu, Debian, Fedora e Alpine**, x64 e ARM, nos terminais **bash, zsh e fish** | **Em desenvolvimento.** O código para Linux ainda não foi escrito. O plano está em [docs/linux.md](docs/linux.md) |
-| macOS | Fora do plano |
+| **Linux: Ubuntu, Debian, Fedora e Alpine**, x64 e ARM, nos terminais **bash, zsh, fish e ash** | **Pronto para testar.** O CI baixa JDKs de verdade, configura, troca e desinstala em Ubuntu 24.04, Debian 13, Fedora 43 e Alpine 3.22, em contêineres. O teste à mão ([docs/linux.md](docs/linux.md#teste-à-mão)) ainda não foi feito |
+| macOS | Fora do plano. Dá para compilar e rodar os testes, mas não para usar (seção 8.8) |
 
-Hoje, no Linux e no macOS, dá para **desenvolver** o jdkm: compilar o
-`jdkm.exe` do Windows e rodar os testes automáticos (seções 6.3 e 8). O
-programa compilado para Linux roda só num modo de simulação, que imita o
-Windows dentro de uma pasta, e não gerencia JDKs do Linux (seção 8.8).
-
-O Windows precisa ser o 10 ou mais novo (ou Windows Server 2016 ou mais
-novo), porque é o mínimo do Go.
+Os comandos e as telas são os mesmos nos dois sistemas. O Windows precisa ser
+o 10 ou mais novo (ou Windows Server 2016 ou mais novo), porque é o mínimo do
+Go.
 
 ## Precisa de administrador ou de sudo?
+
+| | Windows | Linux |
+| --- | --- | --- |
+| Trocar de JDK, listar, configurar | **Não** | **Não** |
+| Baixar e apagar JDKs | **Sim**, uma confirmação, na pasta sugerida. **Não**, numa pasta sua | **Não** |
 
 ### No Windows
 
@@ -77,24 +76,26 @@ Um caso futuro pede administrador uma vez: quando outro Java vem antes no
 `PATH` do sistema, corrigir esse `PATH` é do comando `doctor` (fase 2).
 Hoje o jdkm só avisa.
 
-### No Linux (em desenvolvimento)
+### No Linux
 
-No plano, o jdkm **nunca precisa de sudo**: as JDKs ficam em
+O jdkm **nunca precisa de sudo**. As JDKs ficam em
 `~/.local/share/jdkm/java`, na sua pasta de usuário, e o `JAVA_HOME` e o
-`PATH` ficam nos arquivos do seu terminal. Rodar `sudo jdkm` vai ser
-recusado com uma explicação, porque deixaria arquivos do administrador na
-sua pasta. Instalar em `/opt` com sudo, para todos os usuários da máquina,
-é uma ideia para depois. Detalhes em [docs/linux.md](docs/linux.md).
+`PATH` ficam nos arquivos do seu terminal. Tudo vale só para a sua conta.
+
+Rodar `sudo jdkm` é **recusado** com uma explicação, porque a JDK iria para a
+conta do administrador. Entrar direto como root, como nos contêineres, é
+aceito. Detalhes em [docs/linux.md](docs/linux.md#precisa-de-sudo).
 
 ## Começando agora
 
 | Você quer | Siga |
 | --- | --- |
 | Usar o jdkm no Windows sem compilar | Seção 7 (pegar o `.exe`), seção 9 (testar numa máquina de teste) e seção 10 (usar) |
-| Compilar o `.exe` | Seções 4, 5 e 6 |
+| Usar o jdkm no Linux sem compilar | Seção 7 (pegar o pacote) e [docs/linux.md](docs/linux.md) (instalar, usar e testar) |
+| Compilar para Windows ou Linux | Seções 4, 5 e 6 |
 | Rodar os testes automáticos | Seções 4, 5 e 8 |
 | Entender o projeto antes de mexer | Seção 2, [docs/arquitetura.md](docs/arquitetura.md) e seção 13 |
-| Trabalhar no suporte ao Linux | [docs/linux.md](docs/linux.md) e [docs/roadmap.md](docs/roadmap.md) |
+| Saber o que vem depois | [docs/roadmap.md](docs/roadmap.md) |
 
 ## Sumário
 
@@ -107,10 +108,10 @@ sua pasta. Instalar em `/opt` com sudo, para todos os usuários da máquina,
 3. [O que já funciona e o que ainda falta](#3-o-que-já-funciona-e-o-que-ainda-falta)
 4. [Preparar o computador para compilar](#4-preparar-o-computador-para-compilar)
 5. [Baixar o código](#5-baixar-o-código)
-6. [Compilar e criar o .exe](#6-compilar-e-criar-o-exe)
-7. [Pegar o .exe pronto, sem compilar](#7-pegar-o-exe-pronto-sem-compilar)
+6. [Compilar](#6-compilar)
+7. [Pegar o executável pronto, sem compilar](#7-pegar-o-executável-pronto-sem-compilar)
 8. [Rodar os testes automáticos](#8-rodar-os-testes-automáticos)
-9. [Testar à mão no Windows](#9-testar-à-mão-no-windows)
+9. [Testar à mão](#9-testar-à-mão)
 10. [Usar o jdkm](#10-usar-o-jdkm)
 11. [Onde o jdkm guarda as coisas](#11-onde-o-jdkm-guarda-as-coisas)
 12. [Problemas comuns](#12-problemas-comuns)
@@ -122,20 +123,21 @@ sua pasta. Instalar em `/opt` com sudo, para todos os usuários da máquina,
 
 ## 1. Estado do projeto
 
-Versão **0.1.0**, em desenvolvimento. As fases 0 e 1 do plano estão
-escritas, com testes automáticos.
+Versão **0.2.0**, em desenvolvimento. As fases 0 e 1 do plano e a versão para
+Linux estão escritas, com testes automáticos.
 
 | O quê | Situação |
 | --- | --- |
 | Testes automáticos no Windows Server 2022 e 2025 (CI do GitHub) | **Passam.** Incluem junctions de verdade, as pastas lidas do Windows, a trava e o fluxo completo `download` → `list` → `update` → `uninstall` |
-| Testes automáticos no Linux, com detector de corridas | **Passam** |
+| Testes automáticos no Linux, em x64 (com detector de corridas) e ARM | **Passam** |
+| Uso com JDKs de verdade em Ubuntu, Debian, Fedora e Alpine, x64 e ARM (CI, em contêineres) | **Passa:** baixar, configurar bash, zsh, fish e ash, trocar num terminal já aberto e desinstalar |
 | `govulncheck` (falhas conhecidas no Go e nas bibliotecas), para Linux e Windows | **Nenhuma falha encontrada** |
-| Compilação do `jdkm.exe` pelo CI | **Funciona** |
+| Compilação dos executáveis pelo CI | **Funciona** |
 | Teste à mão num Windows de verdade (seção 9) | **Ainda não feito** |
-| Suporte ao Linux | **Ainda não escrito** (planejado em [docs/linux.md](docs/linux.md)) |
+| Teste à mão num Linux de verdade ([docs/linux.md](docs/linux.md#teste-à-mão)) | **Ainda não feito** |
 
-Nos testes automáticos, quatro coisas são simuladas e só o teste à mão
-confirma: a janela de confirmação do administrador (UAC), a gravação no
+Nos testes automáticos do Windows, quatro coisas são simuladas e só o teste à
+mão confirma: a janela de confirmação do administrador (UAC), a gravação no
 registro do Windows (`JAVA_HOME` e `PATH`), o download real da API da
 Adoptium e a troca do `java -version` numa janela do CMD que já estava
 aberta.
@@ -145,6 +147,12 @@ aberta.
 > não no seu computador de trabalho.
 
 ## 2. Como o jdkm funciona
+
+A ideia é a mesma nos dois sistemas: um atalho de pasta chamado `current`
+aponta para a JDK padrão. O `JAVA_HOME` e o `PATH` apontam para o atalho uma
+vez só, e trocar de JDK é só fazer o atalho apontar para outra pasta.
+
+### 2.1. No Windows
 
 O jdkm cria uma **junction** do NTFS (um tipo de atalho de pasta) em
 `%LOCALAPPDATA%\jdkm\current`. O `JAVA_HOME` do usuário aponta para ela uma
@@ -165,6 +173,14 @@ código). Gravar lá pede administrador, então o jdkm pede a confirmação do
 UAC só para extrair e para apagar essas pastas. A troca de versão nunca
 pede.
 
+### 2.2. No Linux
+
+O atalho é um link simbólico em `~/.local/share/jdkm/current`, trocado num
+passo só. Como não há registro, o jdkm acrescenta um bloco curto nos arquivos
+do seu terminal, depois de mostrar quais são e perguntar uma vez. As JDKs ficam
+em `~/.local/share/jdkm/java/temurin-<versão>`. A troca também vale na hora nos
+terminais que já carregaram a configuração.
+
 O porquê de cada escolha está em [docs/arquitetura.md](docs/arquitetura.md).
 
 ## 3. O que já funciona e o que ainda falta
@@ -175,7 +191,7 @@ O porquê de cada escolha está em [docs/arquitetura.md](docs/arquitetura.md).
 | --- | --- |
 | `jdkm list` | Mostra a JDK padrão e a lista numerada das JDKs instaladas pelo jdkm |
 | `jdkm update <n>` | Troca a JDK padrão para a de número n (apelido: `use`). Sem número, mostra a lista e pergunta |
-| `jdkm download [n] [--dir <pasta>]` | Lista a Eclipse Temurin para Windows pela API da Adoptium, marca com `*` as já instaladas, baixa, confere o SHA-256 e extrai |
+| `jdkm download [n] [--dir <pasta>]` | Lista a Eclipse Temurin para o seu sistema pela API da Adoptium, marca com `*` as já instaladas, baixa, confere o SHA-256 e extrai |
 | `jdkm --version` | Mostra a versão, o sistema e o caminho do executável |
 | `jdkm --help` e `jdkm <comando> --help` | Ajuda geral e por comando |
 | `jdkm uninstall [--dry-run]` | Desfaz tudo o que o jdkm fez, a partir do backup e do registro de mudanças |
@@ -187,9 +203,11 @@ E também:
 - backup do `JAVA_HOME` e do `PATH` antes da primeira mudança;
 - travas de segurança antes de apagar qualquer coisa (veja
   [SECURITY.md](SECURITY.md));
+- no Linux, configuração do bash, zsh, fish e ash, com cópia dos arquivos
+  antes, e `uninstall` que os deixa como estavam;
 - log diário, trava contra dois jdkm ao mesmo tempo, Ctrl+C limpo e códigos
   de saída para scripts;
-- a prova de conceito da fase 0, `jdkm-poc.exe`.
+- a prova de conceito da fase 0, `jdkm-poc.exe` (só no Windows).
 
 ### Ainda falta
 
@@ -202,6 +220,7 @@ E também:
   jdkm já avisa; quem vai corrigir é o `doctor`.
 - Instalador, entrada em "Aplicativos instalados", auto-remoção do
   `jdkm.exe` e assinatura digital do executável.
+- Script de instalação no Linux.
 
 A ordem das próximas fases está em [docs/roadmap.md](docs/roadmap.md).
 
@@ -209,7 +228,7 @@ A ordem das próximas fases está em [docs/roadmap.md](docs/roadmap.md).
 
 ## 4. Preparar o computador para compilar
 
-Pule esta seção se você só quer o `.exe` pronto (seção 7).
+Pule esta seção se você só quer o executável pronto (seção 7).
 
 ### 4.1. Instalar o Go
 
@@ -227,11 +246,11 @@ Pule esta seção se você só quer o `.exe` pronto (seção 7).
 Qualquer Go a partir do **1.21** serve. O `go.mod` pede o toolchain
 **Go 1.27.5**: se o seu Go for mais antigo que isso, o próprio Go baixa essa
 versão na primeira compilação (precisa de internet) e usa ela. Assim o
-`.exe` sai com as correções de segurança mais recentes da biblioteca padrão.
+executável sai com as correções de segurança mais recentes da biblioteca padrão.
 
 ### 4.1.1. Instalar o Go no Linux ou no macOS
 
-Para desenvolver fora do Windows, baixe o pacote do seu sistema em
+Baixe o pacote do seu sistema em
 https://go.dev/dl/ e siga as instruções da própria página (no Linux,
 extrair em `/usr/local/go` e pôr `/usr/local/go/bin` no `PATH`). O Go dos
 pacotes da distribuição também serve, se for 1.21 ou mais novo:
@@ -277,20 +296,20 @@ cd jdkm
 1. Abra https://github.com/janon-igor/jdkm.
 2. Clique em **Code** → **Download ZIP**.
 3. Extraia o zip (por exemplo, em `%USERPROFILE%\Documents\jdkm`) e abra o
-   CMD nessa pasta.
+   CMD, ou o terminal do Linux, nessa pasta.
 
-## 6. Compilar e criar o .exe
+## 6. Compilar
 
 Todos os comandos abaixo rodam na pasta do código (a que tem o `go.mod`).
 
-### 6.1. Jeito mais simples: o script do Windows
+### 6.1. No Windows, com o script
 
 ```
-scripts\build.cmd 0.1.0
+scripts\build.cmd 0.2.0
 ```
 
 O número no fim é a versão que o `jdkm --version` vai mostrar (sem ele, o
-script usa `0.1.0`). No fim aparece:
+script usa `0.2.0`). No fim aparece:
 
 ```
 Pronto: dist\jdkm.exe e dist\jdkm-poc.exe
@@ -307,7 +326,7 @@ O que o script faz, passo a passo:
 
 O `jdkm.exe` tem uns 11 MB e o `jdkm-poc.exe`, uns 3 MB.
 
-### 6.2. Compilando à mão
+### 6.2. No Windows, comando por comando
 
 O mesmo que o script faz, comando por comando, no CMD:
 
@@ -315,13 +334,13 @@ O mesmo que o script faz, comando por comando, no CMD:
 set CGO_ENABLED=0
 set GOOS=windows
 set GOARCH=amd64
-go build -trimpath -ldflags "-s -w -X jdkm/internal/app.Version=0.1.0" -o dist\jdkm.exe .\cmd\jdkm
+go build -trimpath -ldflags "-s -w -X jdkm/internal/app.Version=0.2.0" -o dist\jdkm.exe .\cmd\jdkm
 go build -trimpath -ldflags "-s -w" -o dist\jdkm-poc.exe .\cmd\jdkm-poc
 ```
 
 - `-s -w` tira as informações de depuração e deixa o `.exe` menor.
-- `-X jdkm/internal/app.Version=0.1.0` grava a versão. Sem isso, o
-  `jdkm --version` mostra `0.1.0-dev`.
+- `-X jdkm/internal/app.Version=0.2.0` grava a versão. Sem isso, o
+  `jdkm --version` mostra `0.2.0-dev`.
 - Para processador ARM, troque `set GOARCH=amd64` por `set GOARCH=arm64`.
 
 Para uma compilação rápida, só para experimentar:
@@ -330,22 +349,45 @@ Para uma compilação rápida, só para experimentar:
 go build -o jdkm.exe .\cmd\jdkm
 ```
 
-### 6.3. Compilando no Linux ou no macOS
+### 6.3. No Linux ou no macOS
+
+Para usar no próprio Linux, basta:
 
 ```
-./scripts/build.sh 0.1.0
+CGO_ENABLED=0 go build -o jdkm ./cmd/jdkm
+./jdkm --version
 ```
 
-Gera em `dist/` o `jdkm.exe` (x64), o `jdkm-arm64.exe`, o `jdkm-poc.exe` e
-o `SHA256SUMS.txt` com o SHA-256 de cada um.
+O `CGO_ENABLED=0` faz um executável que não depende das bibliotecas do
+sistema; o mesmo arquivo roda em Ubuntu, Debian, Fedora e Alpine.
 
-### 6.4. Conferir o .exe
+Para gerar os executáveis de todos os sistemas de uma vez:
+
+```
+./scripts/build.sh 0.2.0
+```
+
+Isso cria em `dist/`:
+
+| Arquivo | Para |
+| --- | --- |
+| `jdkm.exe` | Windows x64 |
+| `jdkm-arm64.exe` | Windows ARM |
+| `jdkm-poc.exe` | a prova de conceito do Windows |
+| `jdkm-linux-x64.tar.gz` | Linux x64 |
+| `jdkm-linux-arm64.tar.gz` | Linux ARM de 64 bits |
+| `SHA256SUMS.txt` e `SHA256SUMS-linux.txt` | o SHA-256 de cada um |
+
+Os do Linux vêm em `.tar.gz` para não perder a permissão de execução.
+
+### 6.4. Conferir o executável
 
 ```
 dist\jdkm.exe --version
 ```
 
-Deve mostrar `Versão: 0.1.0` e `Compilado: windows/amd64`.
+Deve mostrar `Versão: 0.2.0` e `Compilado: windows/amd64`. No Linux,
+`./jdkm --version` mostra `linux/amd64` ou `linux/arm64`.
 
 Para ver o SHA-256 de um arquivo (e comparar com o `SHA256SUMS.txt`, quando
 ele existir):
@@ -354,20 +396,25 @@ ele existir):
 certutil -hashfile dist\jdkm.exe SHA256
 ```
 
-## 7. Pegar o .exe pronto, sem compilar
+No Linux, dentro da pasta dos arquivos: `sha256sum -c SHA256SUMS-linux.txt`.
+
+## 7. Pegar o executável pronto, sem compilar
 
 Toda vez que um envio para o GitHub passa nos testes, o CI compila os
-executáveis:
+executáveis. Para baixar, é preciso estar com a sua conta do GitHub aberta:
 
 1. No repositório, abra a aba **Actions**.
 2. Clique na execução mais recente do fluxo **ci** com o sinal verde.
-3. No fim da página, em **Artifacts**, baixe **jdkm-windows**.
-4. Extraia o zip: dentro estão `jdkm.exe`, `jdkm-arm64.exe`,
-   `jdkm-poc.exe` e `SHA256SUMS.txt`.
+3. No fim da página, em **Artifacts**, baixe **jdkm-windows** ou
+   **jdkm-linux**.
+4. Extraia o zip. No do Windows estão `jdkm.exe`, `jdkm-arm64.exe`,
+   `jdkm-poc.exe` e `SHA256SUMS.txt`. No do Linux, `jdkm-linux-x64.tar.gz`,
+   `jdkm-linux-arm64.tar.gz` e `SHA256SUMS-linux.txt`; os próximos passos
+   estão em [docs/linux.md](docs/linux.md#instalar).
 
 O GitHub apaga esses arquivos depois de 90 dias (o padrão dele).
 
-O executável ainda não é assinado digitalmente. Ao abrir, o Windows pode
+O executável do Windows ainda não é assinado digitalmente. Ao abrir, o Windows pode
 mostrar o aviso do SmartScreen; em uma máquina de teste, use **Mais
 informações** → **Executar assim mesmo**.
 
@@ -433,16 +480,18 @@ go vet ./...
 
 | Pacote | O que testa |
 | --- | --- |
+| Telas do Windows (`internal/app/telas_test.go`) | As telas de todos os comandos, linha por linha, contra um arquivo de referência gravado antes da versão para Linux |
+| Linux (`internal/app/linux_test.go`) | O fluxo completo numa conta simulada, recusa de mudar arquivos, `JAVA_HOME` de outra JDK, Alpine, JDK que não roda, sudo, pastas do sistema, cancelamento e falta de certificados |
 | `internal/app` | O fluxo completo com um servidor falso no lugar da API da Adoptium: primeiro `download` numa máquina sem Java, segundo `download`, `list`, `update` (com número, sem número, repetido, inválido), `uninstall --dry-run`, `uninstall` cancelado e de verdade. Também: `JAVA_HOME` de outra JDK (não e depois sim), checksum errado, administrador negado, banco adulterado apontando para a pasta do Windows, ajuda e versão sem criar pastas, e o auxiliar de administrador recusando destinos fora da base |
-| `internal/platform` | Só no Windows: pastas lidas do Windows, junction com espaço e acento no nome, trava exclusiva, arquivo travado contra escrita, disco local, pasta de rede e espaço livre |
-| `internal/installer` | Zip com `..`, caminho absoluto, letra de disco, atalho, nomes repetidos, nome terminado em ponto ou espaço, limites de tamanho; download com checksum errado, Ctrl+C no meio e redirecionamento para outro domínio |
+| `internal/platform` | No Linux: reconhecimento do Alpine, pastas, terminal da conta, sudo e pasta de rede. No Windows: pastas lidas do Windows, junction com espaço e acento no nome, trava exclusiva, arquivo travado contra escrita, disco local, pasta de rede e espaço livre |
+| `internal/installer` | Zip com `..`, caminho absoluto, letra de disco, atalho, nomes repetidos, nome terminado em ponto ou espaço, limites de tamanho; `.tar.gz` com permissão de execução, links que saem da JDK e outros tipos recusados; download com checksum errado, Ctrl+C no meio e redirecionamento para outro domínio |
 | `internal/safety` | JDK sem marcador, pasta do Windows, pasta fora da base, atalho no lugar da JDK, atalho dentro da JDK apontando para fora, arquivo somente leitura |
-| `internal/envsetup` | Configuração e restauração do `JAVA_HOME` e do `PATH`, usuário que mudou o `JAVA_HOME` depois, conflito com o `javapath` da Oracle |
+| `internal/envsetup` | Configuração e restauração do `JAVA_HOME` e do `PATH`, usuário que mudou o `JAVA_HOME` depois, conflito com o `javapath` da Oracle. No Linux: escolha dos arquivos de cada terminal, abertura do bash, zsh, fish, dash e ash instalados na máquina, e arquivos idênticos depois de desfazer |
 | `internal/switcher` | Troca da junction e recusa quando `current` é uma pasta de verdade |
 | `internal/catalog`, `jdkinfo`, `layout`, `store` | Leitura da API, versões (`21.0.5+11`, `1.8.0_432`, `8u432`), arquivo `release`, pastas proibidas e banco |
 
-Fora do Windows, a junction vira um symlink. No Windows, os mesmos testes
-usam junctions de verdade.
+Os testes do Windows rodam também no Linux, com um link simbólico no lugar da
+junction. No Windows, usam junctions de verdade.
 
 ### 8.7. Testes no GitHub (CI)
 
@@ -451,28 +500,29 @@ O arquivo `.github/workflows/ci.yml` roda a cada envio:
 | Job | O que faz |
 | --- | --- |
 | `test (windows-2022)` e `test (windows-2025)` | `go vet` e `go test -v` no Windows |
-| `test (ubuntu-latest)` | `go vet` e `go test -race` (procura acessos simultâneos à memória) |
+| `test (ubuntu-latest)` e `test (ubuntu-24.04-arm)` | `go vet` e `go test -race` (procura acessos simultâneos à memória), em x64 e ARM |
+| `distros (<imagem>, <máquina>)` | Só nos pull requests e no `main`: [scripts/teste-conteiner.sh](scripts/teste-conteiner.sh) em Ubuntu, Debian, Fedora e Alpine, em x64 e ARM, com JDKs de verdade |
 | `vulncheck` | `govulncheck` analisando o código para Linux e para Windows |
 | `build` | Roda `scripts/build.sh` e publica os executáveis em **Artifacts** |
 
 O `build` só roda se os outros passarem. Os resultados ficam na aba
 **Actions** do repositório.
 
-### 8.8. Experimentar o jdkm no Linux ou no macOS (modo de simulação)
+### 8.8. Ver as telas do Windows sem Windows (modo de simulação)
 
-Enquanto o suporte ao Linux não existe, o jdkm compilado para Linux ou macOS
-roda num **modo de simulação**: ele imita o Windows dentro de uma pasta (as
-pastas do Windows viram subpastas, o registro vira um arquivo JSON e a
-junction vira um symlink). Serve para ver as telas e depurar, não para
-gerenciar JDKs do Linux.
+Com a variável `JDKM_DEV_ROOT`, o jdkm compilado para Linux **imita o
+Windows** dentro de uma pasta: as pastas do Windows viram subpastas, o
+registro vira um arquivo JSON e a junction vira um link simbólico. Serve para
+ver as telas e depurar, não para gerenciar JDKs. No macOS, o jdkm só tem esse
+modo.
 
 ```
 JDKM_DEV_ROOT=/tmp/jdkm-sim go run ./cmd/jdkm --help
 JDKM_DEV_ROOT=/tmp/jdkm-sim go run ./cmd/jdkm list
 ```
 
-Sem `JDKM_DEV_ROOT`, a simulação fica em `~/.jdkm-dev`. Nada fora dessa pasta
-é tocado. O `download` nesse modo baixa JDKs **para Windows**: a troca com
+No macOS, sem `JDKM_DEV_ROOT`, a simulação fica em `~/.jdkm-dev`. Nada fora
+dessa pasta é tocado. O `download` nesse modo baixa JDKs **para Windows**: a troca com
 `update` acontece dentro da simulação, mas o `java` baixado não roda no
 Linux, e o jdkm avisa que não conseguiu confirmar o `java -version`. Apague
 a pasta quando terminar:
@@ -483,7 +533,10 @@ rm -r /tmp/jdkm-sim
 
 ---
 
-## 9. Testar à mão no Windows
+## 9. Testar à mão
+
+Esta seção é do Windows. O roteiro do Linux está em
+[docs/linux.md](docs/linux.md#teste-à-mão).
 
 ### 9.1. Preparar uma máquina de teste
 
@@ -670,7 +723,9 @@ Faça na ordem; cada passo usa o anterior.
 
 ## 10. Usar o jdkm
 
-### 10.1. Onde deixar o jdkm.exe
+### 10.1. Onde deixar o executável
+
+No Linux, siga [docs/linux.md](docs/linux.md#instalar). No Windows:
 
 Nesta versão ainda não há instalador. Guarde o `jdkm.exe` numa pasta sua,
 por exemplo `C:\tools\jdkm`, e rode de lá. Para chamar `jdkm` de qualquer
@@ -684,7 +739,7 @@ jdkm list                       lista as JDKs instaladas, numeradas
 jdkm update 2                   troca a JDK padrão para a número 2
 jdkm update                     mostra a lista e pergunta o número
 jdkm download                   lista as versões, pergunta o número e a pasta
-jdkm download 1 --dir D:\jdks\temurin-25   sem perguntas (scripts)
+jdkm download 1 --dir D:\jdks\temurin-25   sem perguntar a pasta (scripts)
 jdkm --version                  versão do jdkm
 jdkm --help                     ajuda geral
 jdkm update --help              ajuda de um comando
@@ -703,13 +758,16 @@ Opções que valem para todos: `--no-header` (sem cabeçalho), `--verbose`
 | 1 | erro geral (inclui outro jdkm em execução por mais de 10 segundos) |
 | 2 | comando, opção ou número inválido |
 | 3 | sem conexão ou servidor fora do ar |
-| 4 | permissão de administrador negada |
+| 4 | permissão de administrador negada (só no Windows) |
 | 5 | falha na verificação de checksum, ou endereço fora da lista oficial |
 | 6 | cancelado pelo usuário |
 
 Telas e detalhes de cada comando: [docs/comandos.md](docs/comandos.md).
 
 ## 11. Onde o jdkm guarda as coisas
+
+No Windows (para o Linux, veja
+[docs/linux.md](docs/linux.md#onde-o-jdkm-guarda-as-coisas)):
 
 | Caminho | O que é |
 | --- | --- |
@@ -724,6 +782,9 @@ No registro do Windows, o jdkm só mexe nas variáveis `JAVA_HOME` e `Path`
 do **usuário** (`HKCU\Environment`).
 
 ## 12. Problemas comuns
+
+No Windows e ao compilar (para o Linux, veja
+[docs/linux.md](docs/linux.md#problemas-comuns)):
 
 | O que aparece | O que fazer |
 | --- | --- |
@@ -741,21 +802,25 @@ do **usuário** (`HKCU\Environment`).
 cmd/jdkm/            executável principal
 cmd/jdkm-poc/        prova de conceito da fase 0
 internal/app/        comandos, cabeçalho e o processo auxiliar de administrador
-internal/platform/   tudo que depende do Windows (pastas, registro, junction,
-                     UAC, trava, console) e uma versão simulada para testes
+internal/platform/   tudo que depende do sistema: Windows (pastas, registro,
+                     junction, UAC), Linux (pastas, terminal, Alpine, sudo) e
+                     um Windows simulado para testes
 internal/layout/     caminhos do app e lista de pastas proibidas
-internal/switcher/   troca da junction current
-internal/envsetup/   JAVA_HOME, PATH, backup, conflitos e restauração
+internal/switcher/   troca do atalho current
+internal/envsetup/   JAVA_HOME, PATH, backup, conflitos e restauração: no
+                     registro do Windows ou nos arquivos do terminal do Linux
 internal/catalog/    API da Adoptium
 internal/netx/       cliente HTTP: só HTTPS e só domínios oficiais
-internal/installer/  download com SHA-256, extração segura do zip, marcador .jdkm
+internal/installer/  download com SHA-256, extração segura do zip e do tar.gz,
+                     marcador .jdkm
 internal/safety/     travas antes de apagar e remoção que não segue atalhos
 internal/store/      banco SQLite
 internal/jdkinfo/    leitura do arquivo release e comparação de versões
 internal/javaexec/   roda java -version pelo caminho completo
 internal/logx/       log diário
 internal/ui/         saída no padrão [OK], [!] e [ERRO]
-scripts/             build.cmd (Windows) e build.sh (Linux e macOS)
+scripts/             build.cmd (Windows), build.sh (Linux e macOS) e os testes
+                     do Linux com JDKs de verdade
 docs/                documentação detalhada
 ```
 
@@ -767,7 +832,7 @@ docs/                documentação detalhada
 | [docs/comandos.md](docs/comandos.md) | Cada comando em detalhe, opções, log e trava |
 | [docs/testes.md](docs/testes.md) | Os testes automáticos e o roteiro de teste à mão |
 | [docs/roadmap.md](docs/roadmap.md) | As fases 0 a 4, as fases do Linux e o que está pendente |
-| [docs/linux.md](docs/linux.md) | O plano do suporte ao Linux: distribuições, terminais, sem sudo |
+| [docs/linux.md](docs/linux.md) | O jdkm no Linux: instalar, usar, terminais, contêineres, limites, problemas comuns e roteiro de teste |
 | [SECURITY.md](SECURITY.md) | As regras de segurança e como reportar uma falha |
 | [CHANGELOG.md](CHANGELOG.md) | O que mudou em cada versão |
 

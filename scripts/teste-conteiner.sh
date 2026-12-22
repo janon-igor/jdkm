@@ -36,7 +36,10 @@ roda --user 1000 -e HOME=/tmp "$IMG" sh -ec '
 echo "== JDKs de verdade, com um usuário comum"
 roda --user 1000 "$IMG" sh scripts/teste-linux.sh /out/jdkm "bash zsh fish"
 
-echo "== entrar direto como root é aceito; sudo, não"
-roda "$IMG" sh -ec '
-  /out/jdkm list
+echo "== root num contêiner, com as linhas ENV da documentação: sem perguntas"
+roda -e JAVA_HOME=/root/.local/share/jdkm/current "$IMG" sh -ec '
+  export PATH=/root/.local/share/jdkm/current/bin:$PATH
+  /out/jdkm download 1 --dir /root/.local/share/jdkm/java/temurin < /dev/null | tail -2
+  /out/jdkm update 1 < /dev/null
+  java -version
   if SUDO_UID=1000 /out/jdkm list; then echo "deveria recusar o sudo"; exit 1; fi'
