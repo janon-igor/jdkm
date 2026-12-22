@@ -1,5 +1,6 @@
 # CI do jdkm: testes no Windows (junctions e APIs de verdade) e no Linux,
-# verificação de vulnerabilidades e build dos executáveis.
+# teste com JDKs de verdade em cada distribuição atendida, verificação de
+# vulnerabilidades e build dos executáveis.
 name: ci
 
 on:
@@ -14,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025, ubuntu-latest]
+        os: [windows-2022, windows-2025, ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -32,6 +33,25 @@ jobs:
       - name: go test (Windows)
         if: runner.os == 'Windows'
         run: go test -count=1 -v ./...
+
+  # Baixa a Temurin de verdade e abre os terminais de cada distribuição, em
+  # x64 e ARM. São uns 400 MB por item, então roda só nos pull requests e no
+  # main.
+  distros:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        imagem: ['ubuntu:24.04', 'debian:13', 'fedora:43', 'alpine:3.22']
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          check-latest: true
+      - run: ./scripts/teste-conteiner.sh ${{ matrix.imagem }}
 
   vulncheck:
     runs-on: ubuntu-latest
