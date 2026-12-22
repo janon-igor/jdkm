@@ -86,4 +86,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: jdkm-windows
-          path: dist/
+          path: |
+            dist/*.exe
+            dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jdkm-linux
+          path: |
+            dist/*.tar.gz
+            dist/SHA256SUMS-linux.txt

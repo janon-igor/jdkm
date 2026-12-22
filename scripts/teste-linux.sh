@@ -37,8 +37,8 @@ mkdir .config/fish/conf.d
 printf 'set -gx PATH $HOME/outra/bin $PATH\n' > .config/fish/conf.d/a-outra.fish
 chmod 600 .zshrc
 
-foto() {
-  (cd "$HOME" && find . -path ./.local -prune -o -path ./.cache -prune -o -print | sort | while read -r f; do
+foto() { # sem o que os próprios terminais criam ao abrir
+  (cd "$HOME" && find . -path ./.local -prune -o -path ./.cache -prune -o -name '.zcompdump*' -o -name '*_history' -o -print | sort | while read -r f; do
     if [ -L "$f" ]; then echo "$f -> $(readlink "$f")"
     elif [ -f "$f" ]; then echo "$f $(stat -c %a "$f") $(sha256sum < "$f")"
     else echo "$f/ $(stat -c %a "$f")"; fi

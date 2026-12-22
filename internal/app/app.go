@@ -28,7 +28,7 @@ import (
 )
 
 // Version é a versão do app, trocada no build com -ldflags.
-var Version = "0.1.0-dev"
+var Version = "0.2.0-dev"
 
 // Códigos de saída (seção "Extras da versão 1" do plano).
 const (

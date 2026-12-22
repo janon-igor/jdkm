@@ -42,6 +42,8 @@ func normalizaTela(root, s string) string {
 	s = strings.ReplaceAll(s, exe, "<exe>")
 	s = strings.ReplaceAll(s, root, "<raiz>")
 	s = strings.ReplaceAll(s, runtime.GOOS+"/"+runtime.GOARCH, "<sistema>")
+	// O arquivo de referência foi gravado na versão 0.1.0.
+	s = strings.ReplaceAll(s, Version, "0.1.0-dev")
 	for reBarra.MatchString(s) {
 		s = reBarra.ReplaceAllString(s, "\r")
 	}

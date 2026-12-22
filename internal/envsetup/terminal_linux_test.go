@@ -390,7 +390,10 @@ func TestRealShells(t *testing.T) {
 						n++
 					}
 				}
-				if n != 1 || got[0] != c.e.ourBin() || !strings.Contains(lines[2], other+":/usr/bin:/bin") {
+				// Num terminal de login, o /etc/profile pode refazer o PATH (o do
+				// Alpine refaz); nos outros, o resto dele fica como estava.
+				login := strings.Contains(strings.Join(m.args, " "), "-l")
+				if n != 1 || got[0] != c.e.ourBin() || !login && !strings.Contains(lines[2], other+":/usr/bin:/bin") {
 					t.Errorf("PATH: %s", lines[2])
 				}
 			}

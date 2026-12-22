@@ -3,7 +3,7 @@ rem Compila o jdkm no Windows. Precisa do Go instalado (https://go.dev/dl/).
 rem Uso: scripts\build.cmd [versão]
 setlocal
 set VERSION=%1
-if "%VERSION%"=="" set VERSION=0.1.0
+if "%VERSION%"=="" set VERSION=0.2.0
 cd /d "%~dp0.."
 if not exist dist mkdir dist
 set CGO_ENABLED=0
