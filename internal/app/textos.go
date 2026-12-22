@@ -32,7 +32,29 @@ type textos struct {
 }
 
 func textosFor(t platform.Traits) *textos {
+	if t.Unix {
+		return &textosLinux
+	}
 	return &textosWindows
+}
+
+var textosLinux = textos{
+	exeName:    "jdkm",
+	dirSample:  "~/jdks/temurin-25",
+	shortDir:   ".../",
+	noJava:     "bin/java com permissão de execução",
+	notAJDK:    "o arquivo baixado não parece uma JDK (sem release ou sem bin/java)",
+	localDisk:  "A pasta precisa ficar num disco desta máquina, não numa pasta de rede: ",
+	switchHint: "Confira a permissão da pasta do jdkm e tente de novo.",
+	notALink:   "não é um link simbólico; não vou apagar",
+	pathConflict: []string{
+		"Outra ferramenta põe essa pasta antes, num arquivo do terminal.",
+		"Para o jdkm valer, deixe o bloco dele no fim do arquivo, depois dela.",
+	},
+	newWindow:      "Os terminais já abertos ainda não enxergam o JAVA_HOME e o PATH.",
+	newWindowMore:  []string{"Abra outro terminal ou, para usar neste mesmo, rode:"},
+	afterUninstall: "Feche os terminais abertos: eles ainda têm o JAVA_HOME do jdkm.",
+	help:           helpLinux,
 }
 
 var textosWindows = textos{

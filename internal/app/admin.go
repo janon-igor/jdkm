@@ -58,7 +58,7 @@ func runAdmin(ctx context.Context, p platform.Platform, args []string) int {
 		if err := fs.Parse(args[1:]); err != nil || *zip == "" || *sha == "" || *dest == "" {
 			return adminRefused
 		}
-		err := installZip(ctx, p, l, *zip, *sha, *dest, true)
+		err := installArchive(ctx, p, l, *zip, *sha, *dest, true)
 		if err != nil {
 			log.Printf("auxiliar: instalação falhou: %v", err)
 		}
@@ -129,13 +129,14 @@ func removeJDK(p platform.Platform, l *layout.Layout, path string, allowedBases 
 	return safety.RemoveTree(p, path)
 }
 
-// installZip confere o zip e extrai a JDK em dest.
+// installArchive confere o arquivo baixado (.zip no Windows, .tar.gz no
+// Linux) e extrai a JDK em dest.
 //
 // adminMode exige que dest seja filha direta de <pasta de programas>\jdkm\java.
-// O zip é aberto sem permitir escrita de outros processos, e o SHA-256 é
+// O arquivo é aberto sem permitir escrita de outros processos, e o SHA-256 é
 // conferido no mesmo arquivo aberto que é extraído. A extração vai para
 // dest.partial e só no fim vira dest, com o marcador .jdkm.
-func installZip(ctx context.Context, p platform.Platform, l *layout.Layout, zipPath, sha, dest string, adminMode bool) error {
+func installArchive(ctx context.Context, p platform.Platform, l *layout.Layout, zipPath, sha, dest string, adminMode bool) error {
 	refuse := func(reason string) error { return &safety.ErrRefused{Path: dest, Reason: reason} }
 	if !filepath.IsAbs(dest) || !filepath.IsAbs(zipPath) {
 		return refuse("caminho incompleto")
@@ -199,13 +200,25 @@ func installZip(ctx context.Context, p platform.Platform, l *layout.Layout, zipP
 			return err
 		}
 	}
-	if err := installer.ExtractZip(ctx, f, fi.Size(), partial, installer.DefaultLimits); err != nil {
+	if p.Traits().Unix {
+		if _, err := f.Seek(0, io.SeekStart); err != nil {
+			return err
+		}
+		err = installer.ExtractTarGz(ctx, f, partial, installer.DefaultLimits)
+	} else {
+		err = installer.ExtractZip(ctx, f, fi.Size(), partial, installer.DefaultLimits)
+	}
+	if err != nil {
 		return err
 	}
 	rel, err := jdkinfo.ReadRelease(partial)
 	if err != nil || !jdkinfo.HasJava(partial, p.Traits()) {
 		_ = safety.RemoveTree(p, partial)
 		return errors.New(textosFor(p.Traits()).notAJDK)
+	}
+	if err := rel.CheckSystem(p.Traits()); err != nil {
+		_ = safety.RemoveTree(p, partial)
+		return err
 	}
 	if err := os.Rename(partial, dest); err != nil {
 		_ = safety.RemoveTree(p, partial)

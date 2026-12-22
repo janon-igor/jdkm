@@ -68,13 +68,17 @@ func (a *App) cmdUpdate(args []string) error {
 			it.JDK.Path, "Baixe de novo com: jdkm download")
 	}
 
+	if err := a.checkRuns(it.JDK.Path); err != nil {
+		return fail(ExitError, fmt.Sprintf("A JDK %s não roda neste sistema. Nada mudou.", name), err.Error())
+	}
+
 	if !configured {
 		ok, err := a.askTakeOver()
 		if err != nil {
 			return err
 		}
 		if !ok {
-			return cancelled("Nada mudou. O JAVA_HOME e o PATH ficaram como estavam.")
+			return cancelled("Nada mudou. O JAVA_HOME e o PATH ficaram como estavam.", a.pasteHint(it.N)...)
 		}
 	}
 
@@ -89,22 +93,52 @@ func (a *App) cmdUpdate(args []string) error {
 			return err
 		}
 		a.newWindowHint()
+		return nil
+	}
+	if err := a.env.Refresh(); err != nil {
+		a.log.Printf("refazer os arquivos do terminal: %v", err)
+	}
+	if !a.env.Loaded() {
+		a.newWindowHint()
 	}
 	return nil
 }
 
+// checkRuns roda java -version antes de a JDK virar a padrão. Só no Linux,
+// onde a mesma JDK pode não rodar em toda distribuição.
+func (a *App) checkRuns(jdkDir string) error {
+	if !a.p.Traits().Unix {
+		return nil
+	}
+	_, _, err := javaexec.Version(jdkDir, a.p.Traits().JavaExe)
+	if err != nil {
+		a.log.Printf("java -version em %s falhou: %v", jdkDir, err)
+	}
+	return err
+}
+
 // askTakeOver pergunta antes de assumir o JAVA_HOME quando ele já aponta
-// para outra JDK. Devolve true se pode configurar.
+// para outra JDK. No Linux, mostra também os arquivos do terminal que vão
+// mudar. É uma pergunta só. Devolve true se pode configurar.
 func (a *App) askTakeOver() (bool, error) {
 	owner, jh, err := a.env.JavaHome()
 	if err != nil {
 		return false, err
 	}
-	switch owner {
-	case envsetup.OwnerJdkm, envsetup.OwnerNone:
+	files, err := a.env.Files()
+	if err != nil {
+		return false, err
+	}
+	if owner == envsetup.OwnerOther {
+		a.ui.Warn("O JAVA_HOME já aponta para outra JDK:", jh)
+	}
+	if len(files) > 0 {
+		a.ui.Warn("Para definir o JAVA_HOME e o PATH, o jdkm acrescenta um bloco curto no fim de:", files...)
+		return a.confirm("      Posso mudar? Antes, guardo uma cópia de cada um."), nil
+	}
+	if owner != envsetup.OwnerOther {
 		return true, nil
 	}
-	a.ui.Warn("O JAVA_HOME já aponta para outra JDK:", jh)
 	return a.confirm("      Deixar o jdkm cuidar do JAVA_HOME e do PATH?"), nil
 }
 
@@ -163,6 +197,13 @@ func (a *App) configureEnv() error {
 	for _, line := range rep.Done {
 		a.ui.Printf("   %s ok\n", dotted(line))
 	}
+	for _, m := range rep.Manual {
+		a.log.Printf("sem permissão para mudar %s", m.Path)
+		a.ui.Warn("Não consigo gravar em "+m.Path+". Cole estas linhas no fim dele:", m.Lines...)
+	}
+	for _, n := range rep.Notes {
+		a.ui.Warn(n, "Nos outros, comuns em contêineres, ponha o JAVA_HOME e o PATH no ambiente,", "ou rode a linha que aparece no fim desta tela.")
+	}
 	a.warnConflicts()
 	return nil
 }
@@ -181,5 +222,26 @@ func dotted(s string) string {
 }
 
 func (a *App) newWindowHint() {
-	a.ui.Warn(a.tx.newWindow, a.tx.newWindowMore...)
+	more := a.tx.newWindowMore
+	if cmd := a.env.ReloadCommand(); cmd != "" {
+		more = append(append([]string{}, more...), "  "+cmd)
+	}
+	a.ui.Warn(a.tx.newWindow, more...)
+}
+
+// pasteHint são as linhas para quem não quer que o jdkm mude os arquivos do
+// terminal. n é o número da JDK no list.
+func (a *App) pasteHint(n int) []string {
+	files := a.env.PasteLines()
+	if len(files) == 0 {
+		return nil
+	}
+	var out []string
+	for _, f := range files {
+		out = append(out, "Se preferir, cole você mesmo no fim de "+f.Path+":")
+		for _, l := range f.Lines {
+			out = append(out, "  "+l)
+		}
+	}
+	return append(out, fmt.Sprintf("e depois rode: jdkm update %d", n))
 }

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"os"
@@ -10,7 +11,6 @@ import (
 	"strings"
 
 	"jdkm/internal/catalog"
-	"jdkm/internal/envsetup"
 	"jdkm/internal/installer"
 	"jdkm/internal/jdkinfo"
 	"jdkm/internal/layout"
@@ -46,6 +46,14 @@ func (a *App) cmdDownload(args []string) error {
 		return err
 	}
 	defer unlock()
+	if a.p.Traits().Unix {
+		// O banco não é seguro em pasta de rede.
+		if local, err := a.p.IsLocalFixedDrive(a.l.AppDir); err == nil && !local {
+			return fail(ExitError, "A pasta do jdkm fica numa pasta de rede, e nela ele não é seguro: "+a.l.AppDir,
+				"Aponte a variável XDG_DATA_HOME para uma pasta desta máquina e tente de novo.")
+		}
+		a.cleanLeftovers()
+	}
 	if _, err := a.openStore(true); err != nil {
 		return err
 	}
@@ -63,6 +71,14 @@ func (a *App) cmdDownload(args []string) error {
 		}
 		if errors.Is(err, netx.ErrHostNotAllowed) {
 			return fail(ExitIntegrity, "O servidor mandou para um endereço fora da lista oficial. Nada foi baixado.", err.Error())
+		}
+		if a.p.Traits().Unix && isCertError(err) {
+			return fail(ExitNetwork, "Este sistema não reconhece o certificado do servidor da Adoptium.",
+				"Num contêiner ou sistema mínimo, falta o pacote ca-certificates. Instale com um destes:",
+				"  apt install ca-certificates   (Ubuntu e Debian)",
+				"  dnf install ca-certificates   (Fedora)",
+				"  apk add ca-certificates       (Alpine)",
+				"Em rede de empresa, pode faltar o certificado do proxy dela.")
 		}
 		return fail(ExitNetwork, "Não consegui falar com o servidor da Adoptium.",
 			"Confira a internet ou o proxy (variável HTTPS_PROXY) e tente de novo.")
@@ -196,28 +212,29 @@ func (a *App) cmdDownload(args []string) error {
 	if err != nil {
 		return err
 	}
-	if configured {
-		items, _ := a.items()
-		num := 0
-		for _, it := range items {
-			if layout.SamePath(it.JDK.Path, dest) {
-				num = it.N
-			}
+	items, _ = a.items()
+	num := 0
+	for _, it := range items {
+		if layout.SamePath(it.JDK.Path, dest) {
+			num = it.N
 		}
+	}
+	if err := a.checkRuns(dest); err != nil {
+		return fail(ExitError, "A "+desc+" foi instalada, mas não roda neste sistema. A JDK padrão não mudou.",
+			err.Error())
+	}
+	if configured {
 		a.ui.OK(desc+" instalada.", fmt.Sprintf("Para usar: jdkm update %d", num))
 		return nil
 	}
-	owner, jh, err := a.env.JavaHome()
+	take, err := a.askTakeOver()
 	if err != nil {
 		return err
 	}
-	if owner == envsetup.OwnerOther {
-		a.ui.Warn("O JAVA_HOME já aponta para outra JDK:", jh)
-		if !a.confirm("      Deixar o jdkm cuidar do JAVA_HOME e do PATH?") {
-			a.ui.OK(desc + " instalada.")
-			a.ui.Warn("O JAVA_HOME e o PATH ficaram como estavam. Pergunto de novo no primeiro update.")
-			return nil
-		}
+	if !take {
+		a.ui.OK(desc + " instalada.")
+		a.ui.Warn("O JAVA_HOME e o PATH ficaram como estavam. Pergunto de novo no primeiro update.", a.pasteHint(num)...)
+		return nil
 	}
 	if err := a.activate(dest); err != nil {
 		return err
@@ -228,6 +245,37 @@ func (a *App) cmdDownload(args []string) error {
 	a.ui.OK(desc + " instalada e definida como JDK padrão.")
 	a.newWindowHint()
 	return nil
+}
+
+// isCertError diz se a conexão falhou porque o sistema não tem o certificado
+// da autoridade que assina o do servidor.
+func isCertError(err error) bool {
+	var unknown x509.UnknownAuthorityError
+	var roots x509.SystemRootsError
+	return errors.As(err, &unknown) || errors.As(err, &roots)
+}
+
+// cleanLeftovers apaga o que um download interrompido à força deixou: o
+// arquivo pela metade no cache e a pasta .partial. Roda com a trava, então
+// nenhum outro jdkm está usando esses arquivos.
+func (a *App) cleanLeftovers() {
+	entries, _ := os.ReadDir(a.l.Cache)
+	for _, e := range entries {
+		if e.Type().IsRegular() && strings.HasSuffix(e.Name(), ".part") {
+			_ = os.Remove(filepath.Join(a.l.Cache, e.Name()))
+		}
+	}
+	if rp, err := a.p.IsReparsePoint(a.l.UserBase); err != nil || rp {
+		return
+	}
+	entries, _ = os.ReadDir(a.l.UserBase)
+	for _, e := range entries {
+		if e.IsDir() && strings.HasSuffix(e.Name(), ".partial") {
+			dir := filepath.Join(a.l.UserBase, e.Name())
+			a.log.Printf("apagando sobra de um download interrompido: %s", dir)
+			_ = safety.RemoveTree(a.p, dir)
+		}
+	}
 }
 
 func safeFileName(name string) string {
@@ -248,7 +296,12 @@ func safeFileName(name string) string {
 
 // validateDest confere a pasta escolhida antes de baixar.
 func (a *App) validateDest(dest string, rel catalog.Release) (string, error) {
-	abs, err := filepath.Abs(strings.Trim(strings.TrimSpace(dest), `"`))
+	dest = strings.Trim(strings.TrimSpace(dest), `"`)
+	if a.p.Traits().Unix && (dest == "~" || strings.HasPrefix(dest, "~/")) {
+		// O terminal troca o ~ no comando, mas não no que se digita na pergunta.
+		dest = filepath.Join(a.l.Profile, dest[1:])
+	}
+	abs, err := filepath.Abs(dest)
 	if err != nil {
 		return "", fail(ExitUsage, "Pasta inválida: "+dest)
 	}
@@ -350,7 +403,7 @@ func (a *App) extract(zipPath string, rel catalog.Release, dest string) error {
 		}
 	} else {
 		a.ui.Printf(" %s", ui.Dots("Extraindo"))
-		if err := installZip(a.ctx, a.p, a.l, zipPath, rel.SHA256, dest, false); err != nil {
+		if err := installArchive(a.ctx, a.p, a.l, zipPath, rel.SHA256, dest, false); err != nil {
 			a.ui.Println("falhou")
 			a.log.Printf("extração falhou: %v", err)
 			if errors.Is(err, context.Canceled) {

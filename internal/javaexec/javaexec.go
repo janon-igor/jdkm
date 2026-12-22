@@ -3,6 +3,7 @@ package javaexec
 
 import (
 	"context"
+	"fmt"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -22,6 +23,9 @@ func Version(jdkDir, javaExe string) (line, version string, err error) {
 	cmd.Dir = filepath.Join(jdkDir, "bin")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
+		if first, _ := parse(string(out)); first != "" {
+			return "", "", fmt.Errorf("%w: %s", err, first)
+		}
 		return "", "", err
 	}
 	line, version = parse(string(out))

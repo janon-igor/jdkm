@@ -1,3 +1,5 @@
+//go:build windows
+
 // Command jdkm-poc é a prova de conceito da fase 0.
 //
 // Ele só cria e troca uma junction em %LOCALAPPDATA%\jdkm-poc\current e roda

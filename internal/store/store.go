@@ -64,6 +64,7 @@ const (
 	ChangeJunctionCreated = "junction_created"
 	ChangeEnvSet          = "env_set"
 	ChangePathAdded       = "path_added"
+	ChangeShellFile       = "shell_file"
 )
 
 // JDK é uma linha da tabela jdks.

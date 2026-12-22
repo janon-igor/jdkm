@@ -153,6 +153,12 @@ func Run(ctx context.Context, opt Options, args []string) int {
 		cmd = rest[0]
 		rest = rest[1:]
 	}
+	if r, ok := a.p.(platform.Refuser); ok && !readOnly(cmd, rest) {
+		if why := r.Refuse(); why != nil {
+			a.ui.Error(why[0], why[1:]...)
+			return ExitError
+		}
+	}
 	if a.wantsLog(cmd, rest) {
 		var verboseW io.Writer
 		if a.verbose {
@@ -200,6 +206,20 @@ func Run(ctx context.Context, opt Options, args []string) int {
 	return code
 }
 
+// readOnly diz se o comando só mostra ajuda ou versão, sem abrir nada.
+func readOnly(cmd string, args []string) bool {
+	switch cmd {
+	case "", "help", "--help", "-h", "/?", "version", "--version", "-v":
+		return true
+	}
+	for _, x := range args {
+		if x == "--help" || x == "-h" {
+			return true
+		}
+	}
+	return false
+}
+
 // wantsLog: comandos que mudam o sistema sempre gravam log; os de leitura
 // só gravam se o jdkm já existe na máquina (para não criar pastas à toa).
 func (a *App) wantsLog(cmd string, args []string) bool {
@@ -211,6 +231,9 @@ func (a *App) wantsLog(cmd string, args []string) bool {
 	switch cmd {
 	case "update", "use", "download":
 		return true
+	}
+	if r, ok := a.p.(platform.Refuser); ok && r.Refuse() != nil {
+		return false
 	}
 	_, err := os.Stat(a.l.AppDir)
 	return err == nil
@@ -416,6 +439,11 @@ func (a *App) header() {
 
 // warnConflicts avisa se o java que o PATH encontra primeiro não é o do jdkm.
 func (a *App) warnConflicts() {
+	if jh := a.env.JavaHomeConflict(); jh != "" {
+		a.log.Printf("JAVA_HOME mudado depois do jdkm: %s", jh)
+		a.ui.Warn("Neste terminal, o JAVA_HOME não é o do jdkm:", jh,
+			"Algo o mudou depois que o jdkm definiu: outra ferramenta ou um export.")
+	}
 	conf, err := a.env.PathConflicts()
 	if err != nil || len(conf) == 0 {
 		return

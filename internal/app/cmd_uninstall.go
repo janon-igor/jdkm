@@ -145,6 +145,12 @@ func (a *App) printUninstallPlan(plan *uninstallPlan) {
 		a.ui.Println("   - JAVA_HOME, que hoje aponta para fora do jdkm")
 	}
 	a.ui.Printf("   - o próprio %s (%s)\n", a.tx.exeName, a.opt.Exe)
+	if len(plan.Undo.Notes) > 0 {
+		a.ui.Println()
+		for _, n := range plan.Undo.Notes {
+			a.ui.Warn(n)
+		}
+	}
 	if len(skipped) > 0 {
 		a.ui.Println()
 		a.ui.Warn("Estas pastas não passaram nas travas de segurança e vão ficar onde estão:")
@@ -315,6 +321,9 @@ func (a *App) removeAppDir() error {
 		if layout.SamePath(p, a.l.UserBase) {
 			removeIfEmpty(a.p, p)
 			continue
+		}
+		if a.p.Traits().Unix && (layout.SamePath(p, a.opt.Exe) || layout.IsWithin(p, a.opt.Exe)) {
+			continue // o próprio jdkm foi guardado aqui; ele não se apaga
 		}
 		if err := safety.RemoveTree(a.p, p); err != nil {
 			return err

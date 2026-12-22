@@ -43,6 +43,14 @@ func (e *Registry) UseStore(s *store.Store) { e.S = s }
 // Files: no Windows nenhum arquivo do usuário muda.
 func (e *Registry) Files() ([]string, error) { return nil, nil }
 
+// No Windows, um programa não enxerga o que mudou no registro depois que ele
+// abriu, e não há comando que recarregue. Por isso estes não fazem nada.
+func (e *Registry) Refresh() error           { return nil }
+func (e *Registry) Loaded() bool             { return true }
+func (e *Registry) ReloadCommand() string    { return "" }
+func (e *Registry) PasteLines() []ManualFile { return nil }
+func (e *Registry) JavaHomeConflict() string { return "" }
+
 func (e *Registry) backupFile() string { return filepath.Join(e.L.Backup, "backup.json") }
 
 // LoadBackup lê o backup, ou devolve nil se ainda não existe.
