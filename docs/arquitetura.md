@@ -1,7 +1,9 @@
 # Arquitetura e decisões
 
-Este documento explica como o jdkm funciona no Windows, por dentro, e por
-que cada escolha foi feita. O plano para o Linux está em [linux.md](linux.md). As decisões vêm do plano do projeto (21/12/2026).
+Este documento explica como o jdkm funciona por dentro e por que cada escolha
+foi feita. As decisões vêm dos planos do projeto (21 e 22/12/2026). As
+decisões 1 a 7 nasceram no Windows; as que mudam no Linux estão em
+[No Linux](#no-linux). O uso no Linux está em [linux.md](linux.md).
 
 ## O problema
 
@@ -181,18 +183,76 @@ o que já desfez e pode ser rodado de novo para terminar.
 Ainda não fazem parte do `uninstall`: apagar o próprio `jdkm.exe` e a
 entrada em "Aplicativos instalados" (que só vai existir com o instalador).
 
+## No Linux
+
+O código é o mesmo, e o que muda de um sistema para o outro vem da
+plataforma: `platform.Traits` diz o nome do java, o tipo do arquivo, o nome do
+sistema na API e as pastas protegidas; `internal/app/textos.go` tem as frases
+que mudam; `envsetup.Setup` tem uma versão para o registro e outra para os
+arquivos do terminal.
+
+### Troca do atalho num passo só
+
+O link simbólico novo é renomeado por cima do antigo, e o sistema garante que
+`current` nunca some no meio. No Windows a troca continua como estava: apaga a
+junction e renomeia a nova.
+
+### JAVA_HOME e PATH nos arquivos do terminal
+
+Não há registro no Linux. O jdkm grava as variáveis em `env.sh` e `env.fish`,
+na pasta dele, e põe nos arquivos do usuário só um bloco entre duas marcas.
+Assim, uma versão nova do jdkm muda os arquivos dela sem tocar nos do usuário.
+
+- O bloco vai no fim do arquivo, para valer mais que o que vem antes.
+- O `env.sh` pode ser lido várias vezes: a pasta do java aparece uma vez só no
+  `PATH`, sempre no começo. Sem uma JDK em `current`, ele não faz nada.
+- A variável `JDKM_HOME` marca o terminal que já carregou a configuração. É
+  por ela que o jdkm sabe se precisa avisar para abrir outro.
+- O backup guarda cada arquivo antes da mudança, com leitura só para o dono.
+  O `uninstall` não devolve a cópia: tira o bloco, para manter o que o usuário
+  escreveu depois. A cópia serve para saber se o arquivo existia e se terminava
+  com quebra de linha.
+
+Código: `internal/envsetup/terminal.go`.
+
+### Tudo na pasta do usuário
+
+Não há processo auxiliar de administrador. O `sudo` é recusado porque poria a
+JDK na conta errada. A pasta do app não pode ficar em rede, porque o SQLite
+não é seguro ali.
+
+### A JDK certa para cada Linux
+
+O Alpine usa a biblioteca musl e precisa de uma JDK própria, que a API da
+Adoptium chama de `alpine-linux`. O jdkm reconhece o Alpine pelo
+`/etc/os-release` e, depois de extrair, confere as linhas `LIBC` e `OS_NAME`
+do arquivo `release`. Antes de tornar uma JDK padrão, roda o `java -version`
+dela; se falhar, nada muda.
+
+### Extração do .tar.gz
+
+O arquivo precisa ter uma pasta de topo só. De cada arquivo, vale só a
+permissão de execução. Links simbólicos entram se forem relativos e levarem a
+um arquivo da própria JDK: o destino é conferido pelo texto antes e de verdade
+depois de todos criados. Eles são criados no fim, para nenhum arquivo ser
+gravado através de um link.
+
+Código: `internal/installer/targz.go`.
+
 ## Plataforma simulada para testes
 
-`internal/platform` tem duas implementações da mesma interface:
+`internal/platform` tem três implementações da mesma interface:
 
 - **Windows** (`platform_windows.go`): APIs de verdade.
-- **Desenvolvimento** (`platform_dev*.go`): pastas do Windows simuladas
+- **Linux** (`platform_linux.go`): a de verdade. Os testes apontam a pasta do
+  usuário e o `/etc` para pastas temporárias.
+- **Windows simulado** (`platform_dev*.go`): pastas do Windows simuladas
   dentro de uma pasta temporária, registro num arquivo JSON e UAC simulado
   rodando o processo direto. Fora do Windows, a junction vira symlink. No
   Windows, os testes usam junctions, travas e disco de verdade.
 
-O `jdkm.exe` no Windows nunca usa a implementação de desenvolvimento.
+O `jdkm.exe` no Windows nunca usa a simulação. No Linux, ela só entra com a
+variável `JDKM_DEV_ROOT`. No macOS, que não é atendido, é a única que existe.
 
-Fora do Windows, o programa compilado usa essa implementação de
-desenvolvimento: ele não gerencia JDKs do Linux. O suporte de verdade ao
-Linux está planejado em [linux.md](linux.md).
+As telas do Windows ficam gravadas em `internal/app/testdata/telas-windows.txt`
+e são conferidas a cada teste, nos dois sistemas.

@@ -22,13 +22,10 @@ type jdkPlan struct {
 }
 
 type uninstallPlan struct {
-	JDKs        []jdkPlan
-	Imported    []store.JDK
-	Backup      *envsetup.Backup
-	JavaHome    string // ação no JAVA_HOME ("" = não mexe)
-	JavaHomeOwn envsetup.Owner
-	PathEntry   bool
-	Junction    bool
+	JDKs     []jdkPlan
+	Imported []store.JDK
+	Undo     *envsetup.Undo // JAVA_HOME e PATH
+	Junction bool
 }
 
 func (a *App) cmdUninstall(args []string) error {
@@ -100,27 +97,8 @@ func (a *App) planUninstall() (*uninstallPlan, error) {
 		}
 		plan.JDKs = append(plan.JDKs, jp)
 	}
-	if plan.Backup, err = a.env.LoadBackup(); err != nil {
+	if plan.Undo, err = a.env.PlanUndo(); err != nil {
 		return nil, err
-	}
-	cur, err := a.p.GetEnv(platform.User, "JAVA_HOME")
-	if err != nil {
-		return nil, err
-	}
-	owner, _, _ := a.env.JavaHome()
-	plan.JavaHomeOwn = owner
-	if cur.Exists && owner == envsetup.OwnerJdkm {
-		if plan.Backup != nil && plan.Backup.UserJavaHome.Exists {
-			plan.JavaHome = "valor de antes do jdkm (" + plan.Backup.UserJavaHome.Value + ")"
-		} else {
-			plan.JavaHome = "apagar (não existia antes do jdkm)"
-		}
-	}
-	up, _ := a.p.GetEnv(platform.User, "Path")
-	for _, en := range envsetup.SplitPath(up.Value) {
-		if en == envsetup.PathEntry() || layout.SamePath(en, filepath.Join(a.l.Current, "bin")) {
-			plan.PathEntry = true
-		}
 	}
 	plan.Junction = exists(a.l.Current)
 	return plan, nil
@@ -155,21 +133,24 @@ func (a *App) printUninstallPlan(plan *uninstallPlan) {
 		a.ui.Printf("   - atalho current: %s\n", a.l.Current)
 	}
 	a.ui.Printf("   - banco, cache, logs e backup: %s\n", a.l.AppDir)
-	if plan.JavaHome != "" || plan.PathEntry {
+	if len(plan.Undo.Restore) > 0 {
 		a.ui.Println(" Restaurar:")
-		if plan.JavaHome != "" {
-			a.ui.Printf("   - JAVA_HOME  -> %s\n", plan.JavaHome)
-		}
-		if plan.PathEntry {
-			a.ui.Println("   - PATH       -> tirar só a entrada que o jdkm colocou")
+		for _, line := range plan.Undo.Restore {
+			a.ui.Printf("   - %s\n", line)
 		}
 	}
 	a.ui.Println(" Não mexe em:")
 	a.ui.Println("   - JDKs instaladas fora do jdkm")
-	if plan.JavaHomeOwn == envsetup.OwnerOther {
+	if plan.Undo.Owner == envsetup.OwnerOther {
 		a.ui.Println("   - JAVA_HOME, que hoje aponta para fora do jdkm")
 	}
-	a.ui.Printf("   - o próprio jdkm.exe (%s)\n", a.opt.Exe)
+	a.ui.Printf("   - o próprio %s (%s)\n", a.tx.exeName, a.opt.Exe)
+	if len(plan.Undo.Notes) > 0 {
+		a.ui.Println()
+		for _, n := range plan.Undo.Notes {
+			a.ui.Warn(n)
+		}
+	}
 	if len(skipped) > 0 {
 		a.ui.Println()
 		a.ui.Warn("Estas pastas não passaram nas travas de segurança e vão ficar onde estão:")
@@ -209,23 +190,10 @@ func (a *App) runUninstall(plan *uninstallPlan) error {
 		return nil
 	}
 
-	if err := step("Restaurando JAVA_HOME", func() (string, error) {
-		changed, err := a.env.RestoreJavaHome(plan.Backup)
-		if err != nil || changed {
-			return "", err
+	for _, s := range plan.Undo.Steps {
+		if err := step(s.Label, s.Run); err != nil {
+			return err
 		}
-		return "sem mudança", nil
-	}); err != nil {
-		return err
-	}
-	if err := step("Limpando PATH", func() (string, error) {
-		changed, err := a.env.RemovePathEntry(plan.Backup)
-		if err != nil || changed {
-			return "", err
-		}
-		return "sem mudança", nil
-	}); err != nil {
-		return err
 	}
 	if err := step("Apagando atalho current", func() (string, error) {
 		if !exists(a.l.Current) {
@@ -234,7 +202,7 @@ func (a *App) runUninstall(plan *uninstallPlan) error {
 		if rp, err := a.p.IsReparsePoint(a.l.Current); err != nil {
 			return "", err
 		} else if !rp {
-			return "", fmt.Errorf("%s não é uma junction; não vou apagar", a.l.Current)
+			return "", fmt.Errorf("%s %s", a.l.Current, a.tx.notALink)
 		}
 		_ = a.p.RemoveLink(a.l.Current + ".new")
 		return "", a.p.RemoveLink(a.l.Current)
@@ -305,10 +273,10 @@ func (a *App) runUninstall(plan *uninstallPlan) error {
 		a.log.Printf("uninstall: %s ficou (vazia, apagar pede admin)", a.l.AdminRoot)
 	}
 
-	if err := step("Avisando o Windows da mudança", func() (string, error) {
-		return "", a.p.BroadcastEnvChange()
-	}); err != nil {
-		return err
+	for _, s := range plan.Undo.After {
+		if err := step(s.Label, s.Run); err != nil {
+			return err
+		}
 	}
 	if err := step("Apagando cache, banco, logs e backup", func() (string, error) {
 		a.log.Printf("uninstall: apagando %s", a.l.AppDir)
@@ -323,10 +291,10 @@ func (a *App) runUninstall(plan *uninstallPlan) error {
 	}
 
 	a.ui.OK("jdkm desinstalado. O sistema voltou ao estado de antes.")
-	if plan.JavaHome != "" || plan.PathEntry {
-		a.ui.Warn("Abra uma nova janela do CMD para ela enxergar o JAVA_HOME restaurado.")
+	if len(plan.Undo.Restore) > 0 {
+		a.ui.Warn(a.tx.afterUninstall)
 	}
-	a.ui.Printf("      O arquivo jdkm.exe continua em %s; apague quando quiser.\n", a.opt.Exe)
+	a.ui.Printf("      O arquivo %s continua em %s; apague quando quiser.\n", a.tx.exeName, a.opt.Exe)
 	if exists(a.l.AdminRoot) {
 		if entries, _ := os.ReadDir(a.l.AdminBase); len(entries) > 0 {
 			a.ui.Printf("      A pasta %s ficou porque tem arquivos que não são do jdkm.\n", a.l.AdminBase)
@@ -337,7 +305,7 @@ func (a *App) runUninstall(plan *uninstallPlan) error {
 	return nil
 }
 
-// removeAppDir apaga %LOCALAPPDATA%\jdkm sem seguir atalhos. As JDKs da
+// removeAppDir apaga a pasta do app sem seguir atalhos. As JDKs da
 // base do usuário já saíram no passo anterior; se ainda houver alguma lá
 // (que não passou nas travas), a pasta java fica.
 func (a *App) removeAppDir() error {
@@ -353,6 +321,9 @@ func (a *App) removeAppDir() error {
 		if layout.SamePath(p, a.l.UserBase) {
 			removeIfEmpty(a.p, p)
 			continue
+		}
+		if a.p.Traits().Unix && (layout.SamePath(p, a.opt.Exe) || layout.IsWithin(p, a.opt.Exe)) {
+			continue // o próprio jdkm foi guardado aqui; ele não se apaga
 		}
 		if err := safety.RemoveTree(a.p, p); err != nil {
 			return err

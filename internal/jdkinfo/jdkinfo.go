@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"jdkm/internal/platform"
 )
 
 // Version é a versão de uma JDK (major.minor.security.patch+build).
@@ -103,6 +105,8 @@ type Release struct {
 	Implementor    string
 	ImplementorVer string
 	OSArch         string
+	OSName         string // "Linux", "Windows"; vazio nas JDKs antigas
+	Libc           string // "musl" ou "gnu"/"default"; vazio nas JDKs antigas
 	Version        Version
 }
 
@@ -132,6 +136,8 @@ func ReadRelease(jdkDir string) (*Release, error) {
 		Implementor:    vals["IMPLEMENTOR"],
 		ImplementorVer: vals["IMPLEMENTOR_VERSION"],
 		OSArch:         vals["OS_ARCH"],
+		OSName:         vals["OS_NAME"],
+		Libc:           vals["LIBC"],
 	}
 	if r.JavaVersion == "" {
 		return nil, fmt.Errorf("arquivo release sem JAVA_VERSION em %s", jdkDir)
@@ -149,6 +155,28 @@ func ReadRelease(jdkDir string) (*Release, error) {
 	}
 	r.Version = v
 	return r, nil
+}
+
+// CheckSystem confere se a JDK foi feita para este Linux. Só recusa o que o
+// arquivo release afirma: JDKs antigas não dizem o sistema nem a biblioteca.
+func (r *Release) CheckSystem(t platform.Traits) error {
+	if !t.Unix {
+		return nil
+	}
+	if r.OSName != "" && !strings.EqualFold(r.OSName, "Linux") {
+		return fmt.Errorf("esta JDK é para %s, não para Linux", r.OSName)
+	}
+	if r.Libc == "" {
+		return nil
+	}
+	musl := strings.EqualFold(r.Libc, "musl")
+	switch {
+	case musl && !t.Musl:
+		return fmt.Errorf("esta JDK é para o Alpine (musl) e não roda neste Linux")
+	case !musl && t.Musl:
+		return fmt.Errorf("esta JDK é para Linux comum (glibc) e não roda no Alpine")
+	}
+	return nil
 }
 
 // Vendor devolve o nome curto do fornecedor.
@@ -194,8 +222,12 @@ func ArchName(osArch string) string {
 	return osArch
 }
 
-// HasJavaExe diz se a pasta tem bin\java.exe.
-func HasJavaExe(jdkDir string) bool {
-	fi, err := os.Stat(filepath.Join(jdkDir, "bin", "java.exe"))
-	return err == nil && fi.Mode().IsRegular()
+// HasJava diz se a pasta tem o programa do Java (bin\java.exe no Windows,
+// bin/java com permissão de execução no Linux).
+func HasJava(jdkDir string, t platform.Traits) bool {
+	fi, err := os.Stat(filepath.Join(jdkDir, "bin", t.JavaExe))
+	if err != nil || !fi.Mode().IsRegular() {
+		return false
+	}
+	return !t.Unix || fi.Mode().Perm()&0o111 != 0
 }

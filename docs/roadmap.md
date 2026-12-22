@@ -12,20 +12,26 @@ Fases do Windows:
 
 ## Linux
 
-O suporte ao Linux (Ubuntu, Debian, Fedora e Alpine, x64 e ARM, nos
-terminais bash, zsh e fish, sem sudo) está planejado em fases próprias, L0 a
-L3, descritas em [linux.md](linux.md). Nada dele foi escrito ainda.
+Ubuntu, Debian, Fedora e Alpine, em x64 e ARM, nos terminais bash, zsh, fish e
+ash, sem sudo. Como funciona: [linux.md](linux.md).
+
+| Fase | Conteúdo | Estado |
+| --- | --- | --- |
+| L0 | Separar no código o que é de cada sistema, sem mudar nada no Windows | pronta |
+| L1 | `list`, `update`, `download`, `--version` e `--help` | pronta |
+| L2 | Primeira configuração nos quatro terminais, backup, conflitos e `uninstall` | pronta |
+| L3 | Pacotes x64 e ARM com SHA-256, documentação e roteiro de teste à mão | falta seguir o roteiro numa máquina de verdade |
+| L4 | Script de instalação e, se alguém precisar, `/opt` com sudo | não começou |
 
 Ordem prevista:
 
-| Ordem | Fase | Vale para |
+| Ordem | O que | Vale para |
 | --- | --- | --- |
 | 1 | Teste à mão das fases 0 e 1 | Windows |
-| 2 | L0: separar o que é de cada sistema | os dois |
-| 3 | L1, L2 e L3: Linux com os seis comandos | Linux |
-| 4 | Fase 2: os 11 comandos que faltam | os dois |
-| 5 | Fase 3: conforto | os dois |
-| 6 | Fase 4: instalador e distribuição | cada um com o seu |
+| 2 | Teste à mão da L3 | Linux |
+| 3 | Fase 2: os 11 comandos que faltam | os dois |
+| 4 | Fase 3: conforto | os dois |
+| 5 | Fase 4 e L4: instaladores e distribuição | cada um com o seu |
 
 Fora do plano: interface gráfica, macOS, gerenciar Maven ou Gradle, atualizar
 JDKs sozinho em segundo plano.

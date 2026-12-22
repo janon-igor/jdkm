@@ -67,6 +67,8 @@ type fakeServer struct {
 	jdks      []fakeJDK
 	zips      map[int][]byte
 	badSHAFor int
+	// system é o sistema dos arquivos servidos; vazio quer dizer windows.
+	system string
 }
 
 func newFakeServer(t *testing.T, jdks ...fakeJDK) *fakeServer {
@@ -102,10 +104,18 @@ func (fs *fakeServer) handle(w http.ResponseWriter, r *http.Request) {
 			if fs.badSHAFor == major {
 				sha = strings.Repeat("0", 64)
 			}
-			name := fmt.Sprintf("OpenJDK%dU-jdk_x64_windows_hotspot_%s_%d.zip", major, j.ver(), j.build)
+			system, ext := "windows", "zip"
+			if fs.system != "" {
+				system, ext = fs.system, "tar.gz"
+			}
+			if got := r.URL.Query().Get("os"); got != system {
+				json.NewEncoder(w).Encode([]any{})
+				return
+			}
+			name := fmt.Sprintf("OpenJDK%dU-jdk_x64_%s_hotspot_%s_%d.%s", major, system, j.ver(), j.build, ext)
 			asset := map[string]any{
 				"binary": map[string]any{
-					"architecture": "x64", "image_type": "jdk", "os": "windows",
+					"architecture": "x64", "image_type": "jdk", "os": system,
 					"package": map[string]any{"checksum": sha, "link": fs.URL + "/dl/" + name, "name": name,
 						"size": len(fs.zips[major])},
 				},
@@ -425,7 +435,7 @@ func TestUninstallRefusesTamperedDB(t *testing.T) {
 	os.MkdirAll(victim, 0o755)
 	os.WriteFile(filepath.Join(victim, "kernel32.dll"), []byte("x"), 0o644)
 	installer.WriteMarker(victim, "x", "x") // até com marcador falso
-	st, err := store.Open(e.l.DB, "")
+	st, err := store.Open(e.l.DB, "", store.FoldCase)
 	if err != nil {
 		t.Fatal(err)
 	}

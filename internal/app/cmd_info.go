@@ -38,7 +38,7 @@ const helpGeneral = ` Uso: jdkm <comando> [opções]
    --no-color         Sem cores
 `
 
-var helpCommands = map[string]string{
+var helpWindows = map[string]string{
 	"list": ` jdkm list
 
  Mostra a JDK padrão e, abaixo, uma lista numerada das JDKs instaladas
@@ -90,6 +90,49 @@ var helpCommands = map[string]string{
 `,
 }
 
+var helpLinux = map[string]string{
+	"list": helpWindows["list"],
+	"update": ` jdkm update <n>          (apelido: use)
+
+ Troca a JDK padrão do seu usuário para a de número n no list.
+ A troca vale na hora, em todos os terminais que já carregaram a
+ configuração do jdkm. Não precisa de sudo.
+
+ Exemplos:
+   jdkm list          veja os números
+   jdkm update 4      troca para a JDK número 4
+   jdkm update        mostra a lista e pergunta o número
+`,
+	"download": ` jdkm download [n] [--dir <pasta>]
+
+ Consulta a Eclipse Temurin na API da Adoptium e lista as versões para o
+ seu Linux. As que já estão instaladas levam "*" e não são baixadas de
+ novo. Confere o SHA-256 antes de extrair. Instala na sua pasta de usuário,
+ em ~/.local/share/jdkm/java, sem sudo.
+
+ Na primeira vez, mostra quais arquivos do terminal precisa mudar para
+ definir o JAVA_HOME e o PATH, e pergunta antes.
+
+ Exemplos:
+   jdkm download                  lista e pergunta o número e a pasta
+   jdkm download 1                baixa a de número 1 e pergunta a pasta
+   jdkm download 1 --dir ~/jdks/temurin-25   sem perguntar a pasta
+`,
+	"uninstall": ` jdkm uninstall [--dry-run]
+
+ Mostra tudo o que vai apagar e restaurar e só age depois da confirmação.
+ Apaga só o que o jdkm criou: JDKs com o marcador .jdkm dentro da pasta
+ do jdkm, o atalho current, o banco, o cache e os logs. Tira dos arquivos
+ do terminal só o bloco do jdkm. JDKs instaladas fora do jdkm nunca são
+ tocadas.
+
+ Exemplos:
+   jdkm uninstall --dry-run       mostra o que faria, sem mudar nada
+   jdkm uninstall                 desinstala, depois de confirmar
+`,
+	"--version": helpWindows["--version"],
+}
+
 func (a *App) cmdHelp(cmd string) error {
 	switch cmd {
 	case "version", "-v":
@@ -104,7 +147,7 @@ func (a *App) cmdHelp(cmd string) error {
 		a.ui.Printf("%s", helpGeneral)
 		return nil
 	}
-	if text, ok := helpCommands[cmd]; ok {
+	if text, ok := a.tx.help[cmd]; ok {
 		a.ui.Printf("%s", text)
 		return nil
 	}
@@ -159,7 +202,7 @@ func (a *App) printItems(items []item) {
 		if it.Miss {
 			suffix += "   (pasta não encontrada)"
 		}
-		a.ui.Printf("   %s%2d  %-10s  %-8s  ...\\%s%s\n", mark, it.N, it.JDK.Vendor, it.Ver.String(),
-			filepath.Base(it.JDK.Path), suffix)
+		a.ui.Printf("   %s%2d  %-10s  %-8s  %s%s%s\n", mark, it.N, it.JDK.Vendor, it.Ver.String(),
+			a.tx.shortDir, filepath.Base(it.JDK.Path), suffix)
 	}
 }

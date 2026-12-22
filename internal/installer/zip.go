@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// Limits protege contra arquivos zip maliciosos.
+// Limits protege contra arquivos maliciosos.
 type Limits struct {
 	MaxTotalBytes int64
 	MaxEntries    int

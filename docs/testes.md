@@ -6,7 +6,7 @@
 go test ./...
 ```
 
-Fora do Windows, os testes usam a plataforma simulada (veja
+Os testes do Windows rodam também fora dele, com a plataforma simulada (veja
 [arquitetura.md](arquitetura.md#plataforma-simulada-para-testes)). No
 Windows, os mesmos testes usam junctions de verdade, e
 `internal/platform/platform_windows_test.go` testa as APIs do Windows:
@@ -27,15 +27,39 @@ O que os testes cobrem:
 | Outros | versões (`21.0.5+11`, `1.8.0_432`, `8u432`), arquivo `release`, banco, trava exclusiva |
 
 O CI (`.github/workflows/ci.yml`) roda os testes no Windows Server 2022,
-no Windows Server 2025 e no Linux (com `-race`), roda o `govulncheck` e
-compila os executáveis.
+no Windows Server 2025 e no Linux x64 e ARM (com `-race`), roda o
+`govulncheck` e compila os executáveis.
+
+## Telas do Windows
+
+`TestTelasWindows` refaz as telas de todos os comandos e compara com
+`internal/app/testdata/telas-windows.txt`, gravado antes da versão para Linux.
+Depois de uma mudança de propósito numa tela, regrave o arquivo e confira a
+diferença no `git diff`:
+
+```
+JDKM_GRAVAR_TELAS=1 go test -run TestTelasWindows ./internal/app
+```
+
+Para ver as telas de um teste: `JDKM_SHOW_OUTPUT=1 go test -v -run <teste>
+./internal/app`.
 
 ## Testes no Linux
 
-Hoje os testes no Linux verificam o código do Windows por meio da plataforma
-simulada. Quando o suporte ao Linux existir, entram testes com JDKs de
-verdade e contêineres de Ubuntu, Debian, Fedora e Alpine (veja
-[linux.md](linux.md)).
+| Onde | O que confere |
+| --- | --- |
+| `internal/app/linux_test.go` | o fluxo completo numa conta simulada, com servidor falso |
+| `internal/envsetup/terminal_linux_test.go` | os arquivos de cada terminal e a volta ao estado de antes; abre os terminais que existirem na máquina |
+| `internal/platform/platform_linux_test.go` | Alpine, pastas, terminal da conta, sudo, pasta de rede e gravação segura |
+| `internal/installer/targz_test.go` | permissões, links e arquivos maliciosos |
+| `scripts/teste-linux.sh` | duas JDKs de verdade: baixar, abrir cada terminal nos modos comum e de login, trocar num terminal já aberto, abrir outro programa pelo Java e desinstalar |
+| `scripts/teste-conteiner.sh <imagem>` | tudo isso num contêiner da distribuição, com um usuário comum e como root |
+
+O CI roda o `teste-conteiner.sh` em Ubuntu 24.04, Debian 13, Fedora 43 e
+Alpine 3.22, em x64 e ARM, nos pull requests, no `main` e nos envios com `[distros]` na
+mensagem do commit. São uns 600 MB de download por item.
+
+O roteiro de teste à mão está em [linux.md](linux.md#teste-à-mão).
 
 ## Teste manual no Windows
 

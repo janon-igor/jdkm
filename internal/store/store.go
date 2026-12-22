@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS jdks (
   full_version    TEXT NOT NULL DEFAULT '',
   major           INTEGER NOT NULL,
   arch            TEXT NOT NULL,
-  path            TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  path            TEXT NOT NULL UNIQUE%s,
   source          TEXT NOT NULL CHECK (source IN ('installed','imported')),
   is_lts          INTEGER NOT NULL DEFAULT 0,
   checksum_sha256 TEXT NOT NULL DEFAULT '',
@@ -64,6 +64,7 @@ const (
 	ChangeJunctionCreated = "junction_created"
 	ChangeEnvSet          = "env_set"
 	ChangePathAdded       = "path_added"
+	ChangeShellFile       = "shell_file"
 )
 
 // JDK é uma linha da tabela jdks.
@@ -100,11 +101,22 @@ type Change struct {
 type Store struct {
 	db        *sql.DB
 	changeLog string // cópia em texto do registro de mudanças
+	paths     PathCase
 }
+
+// PathCase diz se caminhos que só diferem em maiúsculas são a mesma pasta.
+type PathCase int
+
+const (
+	// FoldCase: são a mesma pasta (Windows).
+	FoldCase PathCase = iota
+	// KeepCase: são pastas diferentes (Linux).
+	KeepCase
+)
 
 // Open abre (ou cria) o banco. changeLog é o arquivo de texto que recebe
 // uma cópia de cada mudança.
-func Open(path, changeLog string) (*Store, error) {
+func Open(path, changeLog string, paths PathCase) (*Store, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
@@ -113,11 +125,15 @@ func Open(path, changeLog string) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	if _, err := db.Exec(schema); err != nil {
+	collate := " COLLATE NOCASE"
+	if paths == KeepCase {
+		collate = ""
+	}
+	if _, err := db.Exec(fmt.Sprintf(schema, collate)); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("criar banco: %w", err)
 	}
-	return &Store{db: db, changeLog: changeLog}, nil
+	return &Store{db: db, changeLog: changeLog, paths: paths}, nil
 }
 
 // Close fecha o banco.
@@ -285,16 +301,19 @@ func (s *Store) HasChange(kind, target string) (bool, error) {
 		return false, err
 	}
 	for _, c := range cs {
-		if samePathFold(c.Target, target) {
+		if s.samePath(c.Target, target) {
 			return true, nil
 		}
 	}
 	return false, nil
 }
 
-func samePathFold(a, b string) bool {
+func (s *Store) samePath(a, b string) bool {
 	a = strings.TrimRight(filepath.Clean(a), `\/`)
 	b = strings.TrimRight(filepath.Clean(b), `\/`)
+	if s.paths == KeepCase {
+		return a == b
+	}
 	return strings.EqualFold(a, b)
 }
 

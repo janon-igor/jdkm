@@ -10,7 +10,7 @@ import (
 func TestStore(t *testing.T) {
 	dir := t.TempDir()
 	logf := filepath.Join(dir, "backup", "changes.log")
-	s, err := Open(filepath.Join(dir, "jdkm.db"), logf)
+	s, err := Open(filepath.Join(dir, "jdkm.db"), logf, FoldCase)
 	if err != nil {
 		t.Fatal(err)
 	}

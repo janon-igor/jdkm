@@ -1,94 +1,91 @@
 // Package envsetup cuida do JAVA_HOME e do PATH do usuário: backup antes de
 // mudar, configuração inicial, detecção de conflitos e restauração.
+//
+// Há duas versões da mesma interface: Registry, que usa o registro do
+// Windows, e Terminal, que usa os arquivos do terminal no Linux.
 package envsetup
 
 import (
-	"encoding/json"
-	"errors"
-	"os"
-	"path/filepath"
-	"strings"
-	"time"
-
 	"jdkm/internal/layout"
 	"jdkm/internal/platform"
 	"jdkm/internal/store"
 )
 
-// SettingConfigured marca que o jdkm já configurou JAVA_HOME e PATH.
-const SettingConfigured = "env_configured"
-
-// Env junta o que o pacote precisa.
-type Env struct {
-	P platform.Platform
-	L *layout.Layout
-	S *store.Store
+// Setup é o que o app precisa para cuidar do JAVA_HOME e do PATH.
+type Setup interface {
+	// UseStore entrega o banco, quando ele é aberto.
+	UseStore(s *store.Store)
+	// JavaHome diz qual é o JAVA_HOME do usuário e de quem ele é.
+	JavaHome() (Owner, string, error)
+	// IsConfigured diz se o jdkm já cuida do JAVA_HOME e do PATH.
+	IsConfigured() (bool, error)
+	// Files são os arquivos do usuário que o Configure vai mudar. No
+	// Windows não há nenhum.
+	Files() ([]string, error)
+	// Configure faz a primeira configuração.
+	Configure() (*Report, error)
+	// Refresh confere os arquivos do próprio jdkm que a configuração usa.
+	Refresh() error
+	// Loaded diz se o terminal que chamou o jdkm já enxerga a configuração.
+	Loaded() bool
+	// ReloadCommand é o comando que carrega a configuração nesse terminal,
+	// ou "" se não há como.
+	ReloadCommand() string
+	// PasteLines são as linhas para o usuário colar, se não quiser que o
+	// jdkm mude os arquivos dele.
+	PasteLines() []ManualFile
+	// JavaHomeConflict devolve o JAVA_HOME deste terminal, se outra
+	// ferramenta o mudou depois do jdkm.
+	JavaHomeConflict() string
+	// PathConflicts devolve as pastas do PATH com outro java antes do java
+	// do jdkm.
+	PathConflicts() ([]string, error)
+	// PlanUndo monta o que o uninstall precisa desfazer, sem mudar nada.
+	PlanUndo() (*Undo, error)
 }
 
-// PathEntry é a entrada que o jdkm põe no PATH do usuário.
-func PathEntry() string { return "%JAVA_HOME%" + string(filepath.Separator) + "bin" }
-
-// Backup é o estado do sistema antes da primeira mudança do jdkm.
-type Backup struct {
-	CreatedAt      time.Time         `json:"created_at"`
-	UserJavaHome   platform.EnvValue `json:"user_java_home"`
-	SystemJavaHome platform.EnvValue `json:"system_java_home"`
-	UserPath       platform.EnvValue `json:"user_path"`
-	SystemPath     platform.EnvValue `json:"system_path"`
+// New escolhe a versão certa para a plataforma.
+func New(p platform.Platform, l *layout.Layout) Setup {
+	if h, ok := p.(platform.ShellHost); ok {
+		return &Terminal{H: h, L: l}
+	}
+	return &Registry{P: p, L: l}
 }
 
-func (e *Env) backupFile() string { return filepath.Join(e.L.Backup, "backup.json") }
-
-// LoadBackup lê o backup, ou devolve nil se ainda não existe.
-func (e *Env) LoadBackup() (*Backup, error) {
-	b, err := os.ReadFile(e.backupFile())
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var bk Backup
-	if err := json.Unmarshal(b, &bk); err != nil {
-		return nil, err
-	}
-	return &bk, nil
+// Report é o resultado do Configure.
+type Report struct {
+	// Done são as linhas para mostrar com "ok" no fim.
+	Done []string
+	// Manual são os arquivos em que o jdkm não conseguiu gravar.
+	Manual []ManualFile
+	// Notes são avisos sobre o terminal em uso.
+	Notes []string
 }
 
-// EnsureBackup grava o backup uma vez, antes da primeira alteração. O texto
-// é guardado bruto, com %VAR% sem expandir.
-func (e *Env) EnsureBackup() (*Backup, error) {
-	if bk, err := e.LoadBackup(); err != nil || bk != nil {
-		return bk, err
-	}
-	var bk Backup
-	var err error
-	bk.CreatedAt = time.Now().UTC()
-	if bk.UserJavaHome, err = e.P.GetEnv(platform.User, "JAVA_HOME"); err != nil {
-		return nil, err
-	}
-	if bk.SystemJavaHome, err = e.P.GetEnv(platform.System, "JAVA_HOME"); err != nil {
-		return nil, err
-	}
-	if bk.UserPath, err = e.P.GetEnv(platform.User, "Path"); err != nil {
-		return nil, err
-	}
-	if bk.SystemPath, err = e.P.GetEnv(platform.System, "Path"); err != nil {
-		return nil, err
-	}
-	if err := os.MkdirAll(e.L.Backup, 0o755); err != nil {
-		return nil, err
-	}
-	data, _ := json.MarshalIndent(bk, "", "  ")
-	f, err := os.OpenFile(e.backupFile(), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
-	if err != nil {
-		return nil, err
-	}
-	if _, err := f.Write(data); err != nil {
-		f.Close()
-		return nil, err
-	}
-	return &bk, f.Close()
+// ManualFile é um arquivo (ou mais de um, com as mesmas linhas) que o
+// usuário precisa mudar.
+type ManualFile struct {
+	Path  string
+	Lines []string
+}
+
+// Undo é o plano para desfazer a configuração.
+type Undo struct {
+	Owner Owner
+	// Restore são as linhas do que vai voltar ao estado de antes.
+	Restore []string
+	// Steps rodam no começo do uninstall; After, depois de apagar as JDKs.
+	Steps []UndoStep
+	After []UndoStep
+	// Notes são avisos do que sobra para o usuário.
+	Notes []string
+}
+
+// UndoStep é um passo do uninstall. Run devolve o texto do resultado; vazio
+// quer dizer "ok".
+type UndoStep struct {
+	Label string
+	Run   func() (string, error)
 }
 
 // Owner diz quem cuida do JAVA_HOME.
@@ -99,240 +96,3 @@ const (
 	OwnerJdkm
 	OwnerOther
 )
-
-// JavaHome lê o JAVA_HOME efetivo do usuário (o do usuário vale mais que o
-// do sistema) e diz de quem ele é.
-func (e *Env) JavaHome() (Owner, string, error) {
-	u, err := e.P.GetEnv(platform.User, "JAVA_HOME")
-	if err != nil {
-		return OwnerNone, "", err
-	}
-	if u.Exists && strings.TrimSpace(u.Value) != "" {
-		if layout.SamePath(e.expand(u.Value), e.L.Current) {
-			return OwnerJdkm, u.Value, nil
-		}
-		return OwnerOther, u.Value, nil
-	}
-	s, err := e.P.GetEnv(platform.System, "JAVA_HOME")
-	if err != nil {
-		return OwnerNone, "", err
-	}
-	if s.Exists && strings.TrimSpace(s.Value) != "" {
-		if layout.SamePath(e.expand(s.Value), e.L.Current) {
-			return OwnerJdkm, s.Value, nil
-		}
-		return OwnerOther, s.Value, nil
-	}
-	return OwnerNone, "", nil
-}
-
-// IsConfigured diz se JAVA_HOME aponta para a junction e o PATH do usuário
-// tem a entrada do jdkm.
-func (e *Env) IsConfigured() (bool, error) {
-	owner, _, err := e.JavaHome()
-	if err != nil || owner != OwnerJdkm {
-		return false, err
-	}
-	up, err := e.P.GetEnv(platform.User, "Path")
-	if err != nil {
-		return false, err
-	}
-	return e.pathHasOurEntry(SplitPath(up.Value)), nil
-}
-
-func (e *Env) ourBin() string { return filepath.Join(e.L.Current, "bin") }
-
-func (e *Env) pathHasOurEntry(entries []string) bool {
-	for _, en := range entries {
-		if isOurEntry(en) || layout.SamePath(e.expand(en), e.ourBin()) {
-			return true
-		}
-	}
-	return false
-}
-
-func isOurEntry(en string) bool {
-	return strings.EqualFold(strings.TrimRight(strings.TrimSpace(en), `\/`), PathEntry())
-}
-
-// Configure faz a configuração inicial: backup, JAVA_HOME do usuário
-// apontando para a junction e %JAVA_HOME%\bin no começo do PATH do
-// usuário. Cada mudança entra no registro de mudanças. Não pede admin.
-func (e *Env) Configure() error {
-	if _, err := e.EnsureBackup(); err != nil {
-		return err
-	}
-	jh, err := e.P.GetEnv(platform.User, "JAVA_HOME")
-	if err != nil {
-		return err
-	}
-	if !(jh.Exists && layout.SamePath(e.expand(jh.Value), e.L.Current)) {
-		if err := e.S.RecordChange(store.Change{Kind: store.ChangeEnvSet, Target: "JAVA_HOME", Scope: "user",
-			Previous: jh.Value, PreviousExists: jh.Exists, NewValue: e.L.Current}); err != nil {
-			return err
-		}
-		if err := e.P.SetEnv(platform.User, "JAVA_HOME", platform.EnvValue{Value: e.L.Current}); err != nil {
-			return err
-		}
-	}
-	up, err := e.P.GetEnv(platform.User, "Path")
-	if err != nil {
-		return err
-	}
-	entries := SplitPath(up.Value)
-	if !e.pathHasOurEntry(entries) {
-		newEntries := append([]string{PathEntry()}, entries...)
-		newVal := JoinPath(newEntries)
-		if err := e.S.RecordChange(store.Change{Kind: store.ChangePathAdded, Target: "Path", Scope: "user",
-			Previous: up.Value, PreviousExists: up.Exists, NewValue: PathEntry()}); err != nil {
-			return err
-		}
-		if err := e.P.SetEnv(platform.User, "Path", platform.EnvValue{Value: newVal, Expand: true}); err != nil {
-			return err
-		}
-	}
-	if err := e.S.SetSetting(SettingConfigured, "1"); err != nil {
-		return err
-	}
-	return e.P.BroadcastEnvChange()
-}
-
-// PathConflicts devolve as pastas do PATH que têm um java.exe e vêm antes
-// da entrada do jdkm. O PATH do sistema vem sempre antes do do usuário.
-func (e *Env) PathConflicts() ([]string, error) {
-	sp, err := e.P.GetEnv(platform.System, "Path")
-	if err != nil {
-		return nil, err
-	}
-	up, err := e.P.GetEnv(platform.User, "Path")
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	check := func(entry string) {
-		dir := e.expand(entry)
-		if dir == "" || strings.Contains(dir, "%") || layout.SamePath(dir, e.ourBin()) {
-			return
-		}
-		if fi, err := os.Stat(filepath.Join(dir, "java.exe")); err == nil && fi.Mode().IsRegular() {
-			out = append(out, dir)
-		}
-	}
-	for _, en := range SplitPath(sp.Value) {
-		check(en)
-	}
-	for _, en := range SplitPath(up.Value) {
-		if isOurEntry(en) || layout.SamePath(e.expand(en), e.ourBin()) {
-			break
-		}
-		check(en)
-	}
-	return out, nil
-}
-
-// RestoreJavaHome devolve o JAVA_HOME do usuário ao valor do backup, mas só
-// se ele ainda aponta para a junction do jdkm. Devolve false se o usuário
-// mudou o valor depois (aí o jdkm não mexe).
-func (e *Env) RestoreJavaHome(bk *Backup) (changed bool, err error) {
-	cur, err := e.P.GetEnv(platform.User, "JAVA_HOME")
-	if err != nil {
-		return false, err
-	}
-	if !cur.Exists {
-		return false, nil
-	}
-	if !layout.SamePath(e.expand(cur.Value), e.L.Current) {
-		return false, nil
-	}
-	if bk != nil && bk.UserJavaHome.Exists {
-		return true, e.P.SetEnv(platform.User, "JAVA_HOME", bk.UserJavaHome)
-	}
-	return true, e.P.DeleteEnv(platform.User, "JAVA_HOME")
-}
-
-// RemovePathEntry tira do PATH do usuário só a entrada que o jdkm colocou.
-// O resto do PATH fica como está hoje.
-func (e *Env) RemovePathEntry(bk *Backup) (changed bool, err error) {
-	up, err := e.P.GetEnv(platform.User, "Path")
-	if err != nil || !up.Exists {
-		return false, err
-	}
-	entries := SplitPath(up.Value)
-	kept := entries[:0:0]
-	for _, en := range entries {
-		if isOurEntry(en) || layout.SamePath(e.expand(en), e.ourBin()) {
-			changed = true
-			continue
-		}
-		kept = append(kept, en)
-	}
-	if !changed {
-		return false, nil
-	}
-	if len(kept) == 0 && (bk == nil || !bk.UserPath.Exists) {
-		return true, e.P.DeleteEnv(platform.User, "Path")
-	}
-	expand := up.Expand
-	if bk != nil && bk.UserPath.Exists && !bk.UserPath.Expand && !strings.Contains(JoinPath(kept), "%") {
-		expand = false
-	}
-	return true, e.P.SetEnv(platform.User, "Path", platform.EnvValue{Value: JoinPath(kept), Expand: expand})
-}
-
-// expand troca %VAR% pelo valor. JAVA_HOME e Path vêm do registro (o
-// processo pode ter valores velhos); o resto vem do ambiente do processo.
-func (e *Env) expand(s string) string {
-	return ExpandPercent(s, func(name string) (string, bool) {
-		if strings.EqualFold(name, "JAVA_HOME") {
-			if v, err := e.P.GetEnv(platform.User, "JAVA_HOME"); err == nil && v.Exists {
-				return v.Value, true
-			}
-			if v, err := e.P.GetEnv(platform.System, "JAVA_HOME"); err == nil && v.Exists {
-				return v.Value, true
-			}
-			return "", false
-		}
-		return os.LookupEnv(name)
-	})
-}
-
-// ExpandPercent troca %NOME% usando lookup. Nomes desconhecidos ficam como
-// estão. Não expande de forma recursiva além de um nível.
-func ExpandPercent(s string, lookup func(string) (string, bool)) string {
-	var b strings.Builder
-	for {
-		i := strings.IndexByte(s, '%')
-		if i < 0 {
-			b.WriteString(s)
-			break
-		}
-		j := strings.IndexByte(s[i+1:], '%')
-		if j < 0 {
-			b.WriteString(s)
-			break
-		}
-		name := s[i+1 : i+1+j]
-		b.WriteString(s[:i])
-		if v, ok := lookup(name); ok && name != "" {
-			b.WriteString(v)
-		} else {
-			b.WriteString(s[i : i+2+j])
-		}
-		s = s[i+2+j:]
-	}
-	return strings.TrimSpace(b.String())
-}
-
-// SplitPath divide o PATH em entradas, sem as vazias.
-func SplitPath(p string) []string {
-	var out []string
-	for _, e := range strings.Split(p, ";") {
-		if t := strings.TrimSpace(e); t != "" {
-			out = append(out, t)
-		}
-	}
-	return out
-}
-
-// JoinPath junta as entradas do PATH.
-func JoinPath(entries []string) string { return strings.Join(entries, ";") }

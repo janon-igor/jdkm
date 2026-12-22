@@ -1,4 +1,5 @@
-// Package switcher troca a JDK ativa reapontando a junction "current".
+// Package switcher troca a JDK ativa reapontando o atalho "current": uma
+// junction no Windows, um link simbólico no Linux.
 package switcher
 
 import (
@@ -24,15 +25,15 @@ func Target(p platform.Platform, link string) (string, error) {
 // Switch aponta a junction link para jdkDir.
 //
 // Passos: confere a JDK, cria link.new apontando para ela, apaga a junction
-// antiga (só o atalho) e renomeia link.new para link. Se link existir e não
-// for uma junction, nada é feito.
+// antiga (só o atalho) e renomeia link.new para link. No Linux, renomeia por
+// cima, sem apagar antes. Se link existir e não for um atalho, nada é feito.
 func Switch(p platform.Platform, link, jdkDir string) error {
 	jdkDir = filepath.Clean(jdkDir)
 	if !filepath.IsAbs(jdkDir) {
 		return fmt.Errorf("a pasta da JDK precisa ser um caminho completo: %s", jdkDir)
 	}
-	if !jdkinfo.HasJavaExe(jdkDir) {
-		return fmt.Errorf("a pasta %s não tem bin\\java.exe", jdkDir)
+	if !jdkinfo.HasJava(jdkDir, p.Traits()) {
+		return fmt.Errorf("a pasta %s não tem %s", jdkDir, javaPath(p))
 	}
 	if isRP, err := p.IsReparsePoint(jdkDir); err != nil {
 		return err
@@ -51,7 +52,7 @@ func Switch(p platform.Platform, link, jdkDir string) error {
 	} else if err != nil {
 		return err
 	} else if !isRP {
-		return fmt.Errorf("%s existe e não é uma junction; não vou mexer nela", link)
+		return notLink(p, link)
 	}
 
 	if !exists {
@@ -61,7 +62,7 @@ func Switch(p platform.Platform, link, jdkDir string) error {
 	tmp := link + ".new"
 	if rp, err := p.IsReparsePoint(tmp); err == nil {
 		if !rp {
-			return fmt.Errorf("%s existe e não é uma junction; não vou mexer nela", tmp)
+			return notLink(p, tmp)
 		}
 		if err := p.RemoveLink(tmp); err != nil {
 			return err
@@ -71,6 +72,14 @@ func Switch(p platform.Platform, link, jdkDir string) error {
 	}
 	if err := p.CreateJunction(tmp, jdkDir); err != nil {
 		return err
+	}
+	if p.Traits().Unix {
+		// No Linux dá para renomear por cima: o atalho nunca some no meio.
+		if err := os.Rename(tmp, link); err != nil {
+			_ = p.RemoveLink(tmp)
+			return fmt.Errorf("não consegui trocar o atalho: %w", err)
+		}
+		return nil
 	}
 	if err := p.RemoveLink(link); err != nil {
 		_ = p.RemoveLink(tmp)
@@ -86,6 +95,21 @@ func Switch(p platform.Platform, link, jdkDir string) error {
 		return fmt.Errorf("renomear %s: %w", tmp, err)
 	}
 	return nil
+}
+
+// javaPath mostra onde o programa do Java fica dentro da JDK.
+func javaPath(p platform.Platform) string {
+	if p.Traits().Unix {
+		return "bin/" + p.Traits().JavaExe + " com permissão de execução"
+	}
+	return `bin\` + p.Traits().JavaExe
+}
+
+func notLink(p platform.Platform, path string) error {
+	if p.Traits().Unix {
+		return fmt.Errorf("%s existe e não é um link simbólico; não vou mexer nele", path)
+	}
+	return fmt.Errorf("%s existe e não é uma junction; não vou mexer nela", path)
 }
 
 // Remove apaga a junction, sem tocar na pasta de destino.
