@@ -38,7 +38,6 @@ jobs:
   # x64 e ARM. São uns 400 MB por item, então roda só nos pull requests e no
   # main.
   distros:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
@@ -52,6 +51,21 @@ jobs:
           go-version: stable
           check-latest: true
       - run: ./scripts/teste-conteiner.sh ${{ matrix.imagem }}
+
+  todas:
+    strategy:
+      fail-fast: false
+      matrix:
+        imagem: ['ubuntu:24.04', 'debian:13-slim', 'fedora:43', 'alpine:3.22']
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: CGO_ENABLED=0 go build -o jdkm ./cmd/jdkm && docker build -q --build-arg BASE=${{ matrix.imagem }} -t x -f scripts/teste.Dockerfile scripts
+      - run: docker run --rm -v "$PWD:/src:ro" x sh /src/todas.sh
 
   vulncheck:
     runs-on: ubuntu-latest
