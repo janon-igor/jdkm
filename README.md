@@ -23,7 +23,84 @@ C:\> jdkm update 2
       java -version confirma: openjdk version "25.0.1" ...
 ```
 
+## Sistemas operacionais
+
+O jdkm está sendo feito para **Windows** e para **Linux**. Hoje só a parte do
+Windows está escrita; a do Linux está planejada.
+
+| Sistema | Situação hoje |
+| --- | --- |
+| **Windows 10 e 11, x64** | **Pronto para testar.** Fases 0 e 1 escritas. Os testes automáticos passam no Windows Server 2022 e 2025 (CI do GitHub). O teste à mão (seção 9) ainda não foi feito |
+| Windows 10 e 11, ARM64 | O `jdkm-arm64.exe` é compilado, mas nunca rodou num computador ARM |
+| **Linux: Ubuntu, Debian, Fedora e Alpine**, x64 e ARM, nos terminais **bash, zsh e fish** | **Em desenvolvimento.** O código para Linux ainda não foi escrito. O plano está em [docs/linux.md](docs/linux.md) |
+| macOS | Fora do plano |
+
+Hoje, no Linux e no macOS, dá para **desenvolver** o jdkm: compilar o
+`jdkm.exe` do Windows e rodar os testes automáticos (seções 6.3 e 8). O
+programa compilado para Linux roda só num modo de simulação, que imita o
+Windows dentro de uma pasta, e não gerencia JDKs do Linux (seção 8.8).
+
+O Windows precisa ser o 10 ou mais novo (ou Windows Server 2016 ou mais
+novo), porque é o mínimo do Go.
+
+## Precisa de administrador ou de sudo?
+
+### No Windows
+
+Trocar de JDK nunca pede administrador. Só gravar e apagar JDKs na pasta de
+programas (`C:\Program Files\jdkm\java`, o padrão) pede.
+
+| Comando | Pede administrador? |
+| --- | --- |
+| `jdkm list`, `jdkm --version`, `jdkm --help` | Não |
+| `jdkm update` | **Não.** A troca mexe só na junction em `%LOCALAPPDATA%\jdkm\current`, que é sua |
+| Primeira configuração (no primeiro `download` ou `update`) | **Não.** O `JAVA_HOME` e o `PATH` gravados são os do **seu usuário** (`HKCU\Environment`), não os do sistema |
+| `jdkm download` na pasta sugerida (pasta de programas) | **Sim, uma confirmação do UAC**, só na hora de extrair. O resto (consultar, baixar, conferir) roda sem administrador |
+| `jdkm download --dir <pasta sua>` | **Não**, por exemplo `--dir %LOCALAPPDATA%\jdkm\java\temurin-25` |
+| `jdkm uninstall` | **Sim, uma confirmação do UAC**, só se houver JDKs na pasta de programas. Sem elas, não pede |
+
+O jdkm não precisa ser aberto num CMD "como administrador": ele mesmo pede o
+UAC quando precisa, para um processo auxiliar que só extrai e apaga JDKs.
+
+**Conta comum, sem a senha de administrador:** use sempre uma pasta sua no
+`download`, com `--dir` ou digitando o caminho em `Instalar em [...]`. Tudo
+funciona sem administrador. Se você aceitar a pasta de programas e não tiver
+a senha, o jdkm para com o código 4 e mostra o comando com a pasta sua. Se
+alguém digitar a senha de administrador de outra conta no UAC, a extração
+funciona, mas o log do processo auxiliar vai para a pasta daquela conta.
+
+**Não rode o jdkm num CMD aberto com outra conta** (por exemplo, "Executar
+como administrador" numa conta comum, digitando a senha de outra pessoa).
+Ele configuraria o `JAVA_HOME` e o `PATH` dessa outra conta, e não os seus.
+
+Um caso futuro pede administrador uma vez: quando outro Java vem antes no
+`PATH` do sistema, corrigir esse `PATH` é do comando `doctor` (fase 2).
+Hoje o jdkm só avisa.
+
+### No Linux (em desenvolvimento)
+
+No plano, o jdkm **nunca precisa de sudo**: as JDKs ficam em
+`~/.local/share/jdkm/java`, na sua pasta de usuário, e o `JAVA_HOME` e o
+`PATH` ficam nos arquivos do seu terminal. Rodar `sudo jdkm` vai ser
+recusado com uma explicação, porque deixaria arquivos do administrador na
+sua pasta. Instalar em `/opt` com sudo, para todos os usuários da máquina,
+é uma ideia para depois. Detalhes em [docs/linux.md](docs/linux.md).
+
+## Começando agora
+
+| Você quer | Siga |
+| --- | --- |
+| Usar o jdkm no Windows sem compilar | Seção 7 (pegar o `.exe`), seção 9 (testar numa máquina de teste) e seção 10 (usar) |
+| Compilar o `.exe` | Seções 4, 5 e 6 |
+| Rodar os testes automáticos | Seções 4, 5 e 8 |
+| Entender o projeto antes de mexer | Seção 2, [docs/arquitetura.md](docs/arquitetura.md) e seção 13 |
+| Trabalhar no suporte ao Linux | [docs/linux.md](docs/linux.md) e [docs/roadmap.md](docs/roadmap.md) |
+
 ## Sumário
+
+- [Sistemas operacionais](#sistemas-operacionais)
+- [Precisa de administrador ou de sudo?](#precisa-de-administrador-ou-de-sudo)
+- [Começando agora](#começando-agora)
 
 1. [Estado do projeto](#1-estado-do-projeto)
 2. [Como o jdkm funciona](#2-como-o-jdkm-funciona)
@@ -55,6 +132,7 @@ escritas, com testes automáticos.
 | `govulncheck` (falhas conhecidas no Go e nas bibliotecas), para Linux e Windows | **Nenhuma falha encontrada** |
 | Compilação do `jdkm.exe` pelo CI | **Funciona** |
 | Teste à mão num Windows de verdade (seção 9) | **Ainda não feito** |
+| Suporte ao Linux | **Ainda não escrito** (planejado em [docs/linux.md](docs/linux.md)) |
 
 Nos testes automáticos, quatro coisas são simuladas e só o teste à mão
 confirma: a janela de confirmação do administrador (UAC), a gravação no
@@ -146,23 +224,40 @@ Pule esta seção se você só quer o `.exe` pronto (seção 7).
 
    Deve aparecer algo como `go version go1.27.5 windows/amd64`.
 
-O projeto precisa do **Go 1.26 ou mais novo**. O `go.mod` pede o toolchain
-**Go 1.27.5**: se o seu Go for mais antigo, o próprio Go baixa essa versão
-na primeira compilação (precisa de internet). Assim o `.exe` sai com as
-correções de segurança mais recentes da biblioteca padrão.
+Qualquer Go a partir do **1.21** serve. O `go.mod` pede o toolchain
+**Go 1.27.5**: se o seu Go for mais antigo que isso, o próprio Go baixa essa
+versão na primeira compilação (precisa de internet) e usa ela. Assim o
+`.exe` sai com as correções de segurança mais recentes da biblioteca padrão.
+
+### 4.1.1. Instalar o Go no Linux ou no macOS
+
+Para desenvolver fora do Windows, baixe o pacote do seu sistema em
+https://go.dev/dl/ e siga as instruções da própria página (no Linux,
+extrair em `/usr/local/go` e pôr `/usr/local/go/bin` no `PATH`). O Go dos
+pacotes da distribuição também serve, se for 1.21 ou mais novo:
+
+```
+sudo apt install golang-go        (Ubuntu e Debian)
+sudo dnf install golang           (Fedora)
+sudo apk add go                   (Alpine)
+```
+
+Esse `sudo` é para instalar o Go, não o jdkm. Confira com `go version`.
 
 ### 4.2. Instalar o Git (opcional)
 
-O Git só é preciso para clonar o repositório (seção 5.1). Baixe em
-https://git-scm.com/download/win e instale com as opções padrão. Ele também
-instala o Gerenciador de Credenciais, que pede o login do GitHub na hora de
-clonar um repositório privado.
+O Git só é preciso para clonar o repositório (seção 5.1). No Windows, baixe
+em https://git-scm.com/download/win e instale com as opções padrão. No
+Linux, ele vem nos pacotes `git` da distribuição.
 
 ## 5. Baixar o código
 
-O repositório é privado, então você precisa estar com a sua conta do GitHub.
+O repositório é público: qualquer pessoa pode baixar o código, sem login.
+(Isso não dá permissão de uso; veja a seção 15.)
 
 ### 5.1. Com o Git
+
+No Windows:
 
 ```
 cd %USERPROFILE%\Documents
@@ -170,11 +265,16 @@ git clone https://github.com/janon-igor/jdkm.git
 cd jdkm
 ```
 
-Na primeira vez, o Git abre uma janela para entrar no GitHub.
+No Linux ou no macOS:
+
+```
+git clone https://github.com/janon-igor/jdkm.git
+cd jdkm
+```
 
 ### 5.2. Sem o Git
 
-1. Abra https://github.com/janon-igor/jdkm com a sua conta.
+1. Abra https://github.com/janon-igor/jdkm.
 2. Clique em **Code** → **Download ZIP**.
 3. Extraia o zip (por exemplo, em `%USERPROFILE%\Documents\jdkm`) e abra o
    CMD nessa pasta.
@@ -357,6 +457,29 @@ O arquivo `.github/workflows/ci.yml` roda a cada envio:
 
 O `build` só roda se os outros passarem. Os resultados ficam na aba
 **Actions** do repositório.
+
+### 8.8. Experimentar o jdkm no Linux ou no macOS (modo de simulação)
+
+Enquanto o suporte ao Linux não existe, o jdkm compilado para Linux ou macOS
+roda num **modo de simulação**: ele imita o Windows dentro de uma pasta (as
+pastas do Windows viram subpastas, o registro vira um arquivo JSON e a
+junction vira um symlink). Serve para ver as telas e depurar, não para
+gerenciar JDKs do Linux.
+
+```
+JDKM_DEV_ROOT=/tmp/jdkm-sim go run ./cmd/jdkm --help
+JDKM_DEV_ROOT=/tmp/jdkm-sim go run ./cmd/jdkm list
+```
+
+Sem `JDKM_DEV_ROOT`, a simulação fica em `~/.jdkm-dev`. Nada fora dessa pasta
+é tocado. O `download` nesse modo baixa JDKs **para Windows**: a troca com
+`update` acontece dentro da simulação, mas o `java` baixado não roda no
+Linux, e o jdkm avisa que não conseguiu confirmar o `java -version`. Apague
+a pasta quando terminar:
+
+```
+rm -r /tmp/jdkm-sim
+```
 
 ---
 
@@ -643,7 +766,8 @@ docs/                documentação detalhada
 | [docs/arquitetura.md](docs/arquitetura.md) | As decisões do projeto e o porquê de cada uma: junction, `JAVA_HOME` fixo, Go, pastas lidas do Windows, administrador só na extração, banco, backup e desinstalação |
 | [docs/comandos.md](docs/comandos.md) | Cada comando em detalhe, opções, log e trava |
 | [docs/testes.md](docs/testes.md) | Os testes automáticos e o roteiro de teste à mão |
-| [docs/roadmap.md](docs/roadmap.md) | As fases 0 a 4 e o que está pendente |
+| [docs/roadmap.md](docs/roadmap.md) | As fases 0 a 4, as fases do Linux e o que está pendente |
+| [docs/linux.md](docs/linux.md) | O plano do suporte ao Linux: distribuições, terminais, sem sudo |
 | [SECURITY.md](SECURITY.md) | As regras de segurança e como reportar uma falha |
 | [CHANGELOG.md](CHANGELOG.md) | O que mudou em cada versão |
 

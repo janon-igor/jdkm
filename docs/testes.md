@@ -30,6 +30,13 @@ O CI (`.github/workflows/ci.yml`) roda os testes no Windows Server 2022,
 no Windows Server 2025 e no Linux (com `-race`), roda o `govulncheck` e
 compila os executáveis.
 
+## Testes no Linux
+
+Hoje os testes no Linux verificam o código do Windows por meio da plataforma
+simulada. Quando o suporte ao Linux existir, entram testes com JDKs de
+verdade e contêineres de Ubuntu, Debian, Fedora e Alpine (veja
+[linux.md](linux.md)).
+
 ## Teste manual no Windows
 
 Faça numa máquina de teste, não na de trabalho, porque o jdkm muda o

@@ -1,7 +1,7 @@
 # Arquitetura e decisões
 
-Este documento explica como o jdkm funciona por dentro e por que cada
-escolha foi feita. As decisões vêm do plano do projeto (21/12/2026).
+Este documento explica como o jdkm funciona no Windows, por dentro, e por
+que cada escolha foi feita. O plano para o Linux está em [linux.md](linux.md). As decisões vêm do plano do projeto (21/12/2026).
 
 ## O problema
 
@@ -192,3 +192,7 @@ entrada em "Aplicativos instalados" (que só vai existir com o instalador).
   Windows, os testes usam junctions, travas e disco de verdade.
 
 O `jdkm.exe` no Windows nunca usa a implementação de desenvolvimento.
+
+Fora do Windows, o programa compilado usa essa implementação de
+desenvolvimento: ele não gerencia JDKs do Linux. O suporte de verdade ao
+Linux está planejado em [linux.md](linux.md).

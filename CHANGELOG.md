@@ -15,5 +15,8 @@ Primeira versão do código, com as fases 0 e 1 do plano.
 - Log diário, trava de execução única, Ctrl+C limpo, códigos de saída,
   `--no-header`, `--verbose` e `--no-color`.
 - Testes automáticos e CI no Windows e no Linux.
+- Documentação: sistemas operacionais atendidos, quando é preciso
+  administrador ou sudo, guia passo a passo e o plano do Linux
+  (`docs/linux.md`).
 
 Ainda não testada à mão num Windows de verdade.
