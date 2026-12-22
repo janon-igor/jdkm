@@ -1,0 +1,540 @@
+=== jdkm  (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Uso: jdkm <comando> [opções]
+      jdkm <comando> --help    detalhes e exemplos de um comando
+
+ Principais
+   list               Lista as JDKs instaladas, numeradas
+   update <n>         Troca a JDK padrão para a de número n no list
+   download           Mostra as versões do servidor e baixa a escolhida
+   --version          Mostra a versão do jdkm
+   --help             Mostra esta ajuda
+   uninstall          Desinstala o jdkm e desfaz tudo o que ele mudou
+
+ Outros (chegam na fase 2)
+   list-remote [v]    Lista as versões do servidor, sem baixar
+   current            Mostra a JDK padrão e o caminho real dela
+   remove <n>         Apaga a JDK de número n no list
+   import <pasta>     Registra uma JDK instalada fora do jdkm
+   scan               Procura JDKs já instaladas no computador
+   forget <n>         Tira uma JDK importada da lista, sem apagar
+   doctor             Confere JAVA_HOME, PATH e o atalho current
+   exec <n> -- <cmd>  Roda um comando com outra JDK, sem trocar a padrão
+   alias <nome> <n>   Dá um apelido a uma JDK
+   init               Refaz a configuração de JAVA_HOME e PATH
+   config install-root <pasta>   Muda a pasta base das instalações
+
+ Opções gerais
+   --no-header        Não mostra o cabeçalho (bom para scripts)
+   --verbose          Mostra na tela o mesmo detalhe que vai para o log
+   --no-color         Sem cores
+
+=== jdkm list --help (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ jdkm list
+
+ Mostra a JDK padrão e, abaixo, uma lista numerada das JDKs instaladas
+ pelo jdkm, em ordem de versão. A padrão aparece com ">" e "(padrão)".
+ Os números são os que o update recebe.
+
+ Exemplos:
+   jdkm list          lista as JDKs
+   jdkm update 3      troca para a de número 3
+
+=== jdkm update --help (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ jdkm update <n>          (apelido: use)
+
+ Troca a JDK padrão do sistema para a de número n no list.
+ A troca vale na hora, em todas as janelas do CMD, sem reiniciar.
+
+ Exemplos:
+   jdkm list          veja os números
+   jdkm update 4      troca para a JDK número 4
+   jdkm update        mostra a lista e pergunta o número
+
+=== jdkm download --help (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ jdkm download [n] [--dir <pasta>]
+
+ Consulta a Eclipse Temurin na API da Adoptium e lista as versões para
+ Windows. As que já estão instaladas levam "*" e não são baixadas de novo.
+ Confere o SHA-256 antes de extrair. Instalar na pasta de programas pede
+ confirmação de administrador só na hora de extrair.
+
+ Exemplos:
+   jdkm download                  lista e pergunta o número e a pasta
+   jdkm download 1                baixa a de número 1 e pergunta a pasta
+   jdkm download 1 --dir D:/jdks/temurin-25   sem perguntas (scripts)
+
+=== jdkm uninstall --help (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ jdkm uninstall [--dry-run]
+
+ Mostra tudo o que vai apagar e restaurar e só age depois da confirmação.
+ Apaga só o que o jdkm criou: JDKs com o marcador .jdkm dentro das pastas
+ do jdkm, o atalho current, o banco, o cache e os logs. Devolve o
+ JAVA_HOME ao valor de antes e tira do PATH só a entrada do jdkm.
+ JDKs instaladas fora do jdkm nunca são tocadas.
+
+ Exemplos:
+   jdkm uninstall --dry-run       mostra o que faria, sem mudar nada
+   jdkm uninstall                 desinstala, depois de confirmar
+
+=== jdkm --version --help (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ jdkm --version
+
+ Mostra a versão do jdkm, para qual sistema ele foi compilado e onde o
+ executável está.
+
+=== jdkm doctor --help (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ jdkm doctor
+
+ Este comando chega na fase 2.
+
+=== jdkm xyz --help (entrada "", código 2)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ [ERRO] Comando desconhecido: xyz
+        Veja os comandos com: jdkm --help
+
+=== jdkm --version (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Versão:     0.1.0-dev
+ Compilado:  <sistema>
+ Instalado:  <exe>
+
+=== jdkm list (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Nenhuma JDK instalada pelo jdkm ainda.
+ Para baixar uma: jdkm download
+
+=== jdkm uninstall (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ O jdkm não tem nada instalado neste computador. Nada mudou.
+
+=== jdkm update 1 (entrada "", código 1)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ [ERRO] Nenhuma JDK instalada pelo jdkm ainda.
+        Para baixar uma: jdkm download
+
+=== jdkm download (entrada "/n", código 6)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... ok
+ Versões disponíveis (Eclipse Temurin, Windows x64):
+      Nº   Versão     Tipo
+       1   25.0.1     LTS
+       2   24.0.2
+       3   21.0.5     LTS
+
+ Digite o número da versão (Enter cancela):  [!] Cancelado. Nada foi baixado.
+
+=== jdkm download (entrada "9/n", código 2)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... ok
+ Versões disponíveis (Eclipse Temurin, Windows x64):
+      Nº   Versão     Tipo
+       1   25.0.1     LTS
+       2   24.0.2
+       3   21.0.5     LTS
+
+ Digite o número da versão (Enter cancela):  [ERRO] Não existe versão número 9. A lista vai de 1 a 3.
+
+=== jdkm download (entrada "3/n/n", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... ok
+ Versões disponíveis (Eclipse Temurin, Windows x64):
+      Nº   Versão     Tipo
+       1   25.0.1     LTS
+       2   24.0.2
+       3   21.0.5     LTS
+
+ Digite o número da versão (Enter cancela): 
+ Instalar em [<raiz>/ProgramFiles/jdkm/java/temurin-21.0.5]: 
+ Baixando    [################################] 100%
+ Conferindo  checksum SHA-256 ... ok
+ Extraindo (pede permissão de administrador) .... ok
+ Primeira configuração:
+   JAVA_HOME  -> <raiz>/LocalAppData/jdkm/current ok
+   PATH       -> %JAVA_HOME%/bin ................ ok
+ [OK] Temurin 21.0.5 instalada e definida como JDK padrão.
+ [!] Abra uma nova janela do CMD para ela enxergar o JAVA_HOME e o PATH.
+     Nas próximas trocas com update, isso não é preciso.
+
+=== jdkm download 1 --dir <raiz>/ProgramFiles/jdkm/java/temurin-25.0.1 (entrada "", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... ok
+ Versões disponíveis (Eclipse Temurin, Windows x64):
+      Nº   Versão     Tipo
+       1   25.0.1     LTS
+       2   24.0.2
+    *  3   21.0.5     LTS
+
+  * = já instalada nesta máquina
+
+ Baixando    [################################] 100%
+ Conferindo  checksum SHA-256 ... ok
+ Extraindo (pede permissão de administrador) .... ok
+ [OK] Temurin 25.0.1 instalada.
+      Para usar: jdkm update 2
+
+=== jdkm download 3 (entrada "", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... ok
+ Versões disponíveis (Eclipse Temurin, Windows x64):
+      Nº   Versão     Tipo
+    *  1   25.0.1     LTS
+       2   24.0.2
+    *  3   21.0.5     LTS
+
+  * = já instalada nesta máquina
+ [!] A Temurin 21.0.5 já está instalada (número 1 no list). Nada foi baixado.
+     Para usar: jdkm update 1
+
+=== jdkm download 2 --dir <raiz>/Windows (entrada "", código 2)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... ok
+ Versões disponíveis (Eclipse Temurin, Windows x64):
+      Nº   Versão     Tipo
+    *  1   25.0.1     LTS
+       2   24.0.2
+    *  3   21.0.5     LTS
+
+  * = já instalada nesta máquina
+ [ERRO] Essa pasta é protegida e não pode receber uma JDK: <raiz>/Windows
+        Escolha uma subpasta, por exemplo <raiz>/ProgramFiles/jdkm/java/temurin-24.0.2
+
+=== jdkm download --dir (entrada "", código 2)
+ [ERRO] Falta a pasta depois de --dir.
+        Exemplo: jdkm download 1 --dir D:/jdks/temurin-25
+
+=== jdkm download --nada (entrada "", código 2)
+ [ERRO] Opção desconhecida: --nada
+        Veja as opções com: jdkm download --help
+
+=== jdkm list (entrada "", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+     Nº  Fornecedor  Versão    Pasta
+   >  1  Temurin     21.0.5    .../temurin-21.0.5   (padrão)
+      2  Temurin     25.0.1    .../temurin-25.0.1
+
+=== jdkm list --nada (entrada "", código 2)
+ [ERRO] Opção desconhecida: --nada
+        Veja as opções com: jdkm list --help
+
+=== jdkm update 2 (entrada "", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+ Trocando para 2 - Temurin 25.0.1 ...
+ [OK] JDK padrão agora: Temurin 25.0.1 (x64)
+      (não consegui rodar o java -version para confirmar)
+
+=== jdkm update 2 (entrada "", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 25.0.1 (x64)
+ ------------------------------------------------------------
+ [!] A 2 - Temurin 25.0.1 já é a JDK padrão. Nada mudou.
+
+=== jdkm update 9 (entrada "", código 2)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 25.0.1 (x64)
+ ------------------------------------------------------------
+ [ERRO] Não existe JDK número 9. A lista vai de 1 a 2.
+        Veja os números com: jdkm list
+
+=== jdkm update abc (entrada "", código 2)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 25.0.1 (x64)
+ ------------------------------------------------------------
+ [ERRO] "abc" não é um número da lista.
+        Veja os números com: jdkm list
+
+=== jdkm update 1 2 (entrada "", código 2)
+ [ERRO] O update recebe só um número.
+        Exemplo: jdkm update 4
+
+=== jdkm update (entrada "1/n", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 25.0.1 (x64)
+ ------------------------------------------------------------
+     Nº  Fornecedor  Versão    Pasta
+      1  Temurin     21.0.5    .../temurin-21.0.5
+   >  2  Temurin     25.0.1    .../temurin-25.0.1   (padrão)
+ Digite o número da JDK (Enter cancela):  Trocando para 1 - Temurin 21.0.5 ...
+ [OK] JDK padrão agora: Temurin 21.0.5 (x64)
+      (não consegui rodar o java -version para confirmar)
+
+=== jdkm update (entrada "/n", código 6)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+     Nº  Fornecedor  Versão    Pasta
+   >  1  Temurin     21.0.5    .../temurin-21.0.5   (padrão)
+      2  Temurin     25.0.1    .../temurin-25.0.1
+ Digite o número da JDK (Enter cancela):  [!] Cancelado. Nada mudou.
+
+=== jdkm doctor (entrada "", código 2)
+ [ERRO] O comando doctor ainda não existe nesta versão; ele chega na fase 2.
+        Veja o que já funciona com: jdkm --help
+
+=== jdkm xyz (entrada "", código 2)
+ [ERRO] Comando desconhecido: xyz
+        Veja os comandos com: jdkm --help
+
+=== jdkm uninstall --nada (entrada "", código 2)
+ [ERRO] Opção desconhecida: --nada
+        Veja as opções com: jdkm uninstall --help
+
+=== jdkm uninstall --dry-run (entrada "", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+ O jdkm vai desfazer tudo o que fez neste computador.
+
+ Apagar:
+   - 2 JDKs instaladas pelo jdkm (4 KB)
+       <raiz>/ProgramFiles/jdkm/java/temurin-21.0.5
+       <raiz>/ProgramFiles/jdkm/java/temurin-25.0.1
+   - atalho current: <raiz>/LocalAppData/jdkm/current
+   - banco, cache, logs e backup: <raiz>/LocalAppData/jdkm
+ Restaurar:
+   - JAVA_HOME  -> apagar (não existia antes do jdkm)
+   - PATH       -> tirar só a entrada que o jdkm colocou
+ Não mexe em:
+   - JDKs instaladas fora do jdkm
+   - o próprio jdkm.exe (<exe>)
+
+ (--dry-run: nada foi mudado)
+
+=== jdkm uninstall (entrada "n/n", código 6)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+ O jdkm vai desfazer tudo o que fez neste computador.
+
+ Apagar:
+   - 2 JDKs instaladas pelo jdkm (4 KB)
+       <raiz>/ProgramFiles/jdkm/java/temurin-21.0.5
+       <raiz>/ProgramFiles/jdkm/java/temurin-25.0.1
+   - atalho current: <raiz>/LocalAppData/jdkm/current
+   - banco, cache, logs e backup: <raiz>/LocalAppData/jdkm
+ Restaurar:
+   - JAVA_HOME  -> apagar (não existia antes do jdkm)
+   - PATH       -> tirar só a entrada que o jdkm colocou
+ Não mexe em:
+   - JDKs instaladas fora do jdkm
+   - o próprio jdkm.exe (<exe>)
+
+ Isto não pode ser desfeito. Continuar? [s/N]:  [!] Cancelado. Nada mudou.
+
+=== jdkm uninstall (entrada "s/n", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+ O jdkm vai desfazer tudo o que fez neste computador.
+
+ Apagar:
+   - 2 JDKs instaladas pelo jdkm (4 KB)
+       <raiz>/ProgramFiles/jdkm/java/temurin-21.0.5
+       <raiz>/ProgramFiles/jdkm/java/temurin-25.0.1
+   - atalho current: <raiz>/LocalAppData/jdkm/current
+   - banco, cache, logs e backup: <raiz>/LocalAppData/jdkm
+ Restaurar:
+   - JAVA_HOME  -> apagar (não existia antes do jdkm)
+   - PATH       -> tirar só a entrada que o jdkm colocou
+ Não mexe em:
+   - JDKs instaladas fora do jdkm
+   - o próprio jdkm.exe (<exe>)
+
+ Isto não pode ser desfeito. Continuar? [s/N]: 
+ Restaurando JAVA_HOME .......................... ok
+ Limpando PATH .................................. ok
+ Apagando atalho current ........................ ok
+ Apagando JDKs (pede permissão de administrador)  ok
+ Avisando o Windows da mudança .................. ok
+ Apagando cache, banco, logs e backup ........... ok
+ [OK] jdkm desinstalado. O sistema voltou ao estado de antes.
+ [!] Abra uma nova janela do CMD para ela enxergar o JAVA_HOME restaurado.
+      O arquivo jdkm.exe continua em <exe>; apague quando quiser.
+
+=== jdkm list (entrada "", código 0)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Nenhuma JDK instalada pelo jdkm ainda.
+ Para baixar uma: jdkm download
+
+=== jdkm download 1 --dir <raiz>/LocalAppData/jdkm/java/temurin-21.0.5 (entrada "n/n", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: definida fora do jdkm (JAVA_HOME = C:/Java/jdk-17)
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... ok
+ Versões disponíveis (Eclipse Temurin, Windows x64):
+      Nº   Versão     Tipo
+       1   21.0.5     LTS
+
+ Baixando    [################################] 100%
+ Conferindo  checksum SHA-256 ... ok
+ Extraindo ...................................... ok
+ [!] O JAVA_HOME já aponta para outra JDK:
+     C:/Java/jdk-17
+      Deixar o jdkm cuidar do JAVA_HOME e do PATH? [s/N]:  [OK] Temurin 21.0.5 instalada.
+ [!] O JAVA_HOME e o PATH ficaram como estavam. Pergunto de novo no primeiro update.
+
+=== jdkm list (entrada "", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: definida fora do jdkm (JAVA_HOME = C:/Java/jdk-17)
+ ------------------------------------------------------------
+     Nº  Fornecedor  Versão    Pasta
+      1  Temurin     21.0.5    .../temurin-21.0.5
+
+=== jdkm update 1 (entrada "n/n", código 6)
+ jdkm 0.1.0-dev
+ JDK padrão: definida fora do jdkm (JAVA_HOME = C:/Java/jdk-17)
+ ------------------------------------------------------------
+ [!] O JAVA_HOME já aponta para outra JDK:
+     C:/Java/jdk-17
+      Deixar o jdkm cuidar do JAVA_HOME e do PATH? [s/N]:  [!] Nada mudou. O JAVA_HOME e o PATH ficaram como estavam.
+
+=== jdkm update 1 (entrada "s/n", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: definida fora do jdkm (JAVA_HOME = C:/Java/jdk-17)
+ ------------------------------------------------------------
+ [!] O JAVA_HOME já aponta para outra JDK:
+     C:/Java/jdk-17
+      Deixar o jdkm cuidar do JAVA_HOME e do PATH? [s/N]:  Trocando para 1 - Temurin 21.0.5 ...
+ [OK] JDK padrão agora: Temurin 21.0.5 (x64)
+      (não consegui rodar o java -version para confirmar)
+ Primeira configuração:
+   JAVA_HOME  -> <raiz>/LocalAppData/jdkm/current ok
+   PATH       -> %JAVA_HOME%/bin ................ ok
+ [!] O java que o PATH encontra primeiro não é o do jdkm:
+     <raiz>/ProgramFiles/Common Files/Oracle/Java/javapath
+     Tire essa pasta do PATH do sistema (pede administrador).
+     O comando doctor, que faz isso sozinho, chega na fase 2.
+ [!] Abra uma nova janela do CMD para ela enxergar o JAVA_HOME e o PATH.
+     Nas próximas trocas com update, isso não é preciso.
+
+=== jdkm list (entrada "", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+ [!] O java que o PATH encontra primeiro não é o do jdkm:
+     <raiz>/ProgramFiles/Common Files/Oracle/Java/javapath
+     Tire essa pasta do PATH do sistema (pede administrador).
+     O comando doctor, que faz isso sozinho, chega na fase 2.
+     Nº  Fornecedor  Versão    Pasta
+   >  1  Temurin     21.0.5    .../temurin-21.0.5   (padrão)
+
+=== jdkm uninstall (entrada "s/n", código 0)
+ jdkm 0.1.0-dev
+ JDK padrão: Temurin 21.0.5 (x64)
+ ------------------------------------------------------------
+ [!] O java que o PATH encontra primeiro não é o do jdkm:
+     <raiz>/ProgramFiles/Common Files/Oracle/Java/javapath
+     Tire essa pasta do PATH do sistema (pede administrador).
+     O comando doctor, que faz isso sozinho, chega na fase 2.
+ O jdkm vai desfazer tudo o que fez neste computador.
+
+ Apagar:
+   - 1 JDK instalada pelo jdkm (2 KB)
+       <raiz>/LocalAppData/jdkm/java/temurin-21.0.5
+   - atalho current: <raiz>/LocalAppData/jdkm/current
+   - banco, cache, logs e backup: <raiz>/LocalAppData/jdkm
+ Restaurar:
+   - JAVA_HOME  -> valor de antes do jdkm (C:/Java/jdk-17)
+   - PATH       -> tirar só a entrada que o jdkm colocou
+ Não mexe em:
+   - JDKs instaladas fora do jdkm
+   - o próprio jdkm.exe (<exe>)
+
+ Isto não pode ser desfeito. Continuar? [s/N]: 
+ Restaurando JAVA_HOME .......................... ok
+ Limpando PATH .................................. ok
+ Apagando atalho current ........................ ok
+ Apagando JDKs .................................. ok
+ Avisando o Windows da mudança .................. ok
+ Apagando cache, banco, logs e backup ........... ok
+ [OK] jdkm desinstalado. O sistema voltou ao estado de antes.
+ [!] Abra uma nova janela do CMD para ela enxergar o JAVA_HOME restaurado.
+      O arquivo jdkm.exe continua em <exe>; apague quando quiser.
+
+=== jdkm download 1 (entrada "/n", código 5)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... ok
+ Versões disponíveis (Eclipse Temurin, Windows x64):
+      Nº   Versão     Tipo
+       1   21.0.5     LTS
+
+ Instalar em [<raiz>/ProgramFiles/jdkm/java/temurin-21.0.5]: 
+ Baixando    [################################] 100%
+ [ERRO] O checksum SHA-256 não bate com o publicado pela Adoptium.
+        O arquivo foi apagado e nada foi instalado. Tente de novo mais tarde.
+
+=== jdkm download 1 (entrada "/n", código 4)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... ok
+ Versões disponíveis (Eclipse Temurin, Windows x64):
+      Nº   Versão     Tipo
+       1   21.0.5     LTS
+
+ Instalar em [<raiz>/ProgramFiles/jdkm/java/temurin-21.0.5]: 
+ Baixando    [################################] 100%
+ Conferindo  checksum SHA-256 ... ok
+ Extraindo (pede permissão de administrador) .... negado
+ [ERRO] A permissão de administrador foi negada. Nada foi instalado.
+        Para instalar sem administrador, use uma pasta sua:
+        jdkm download --dir <raiz>/LocalAppData/jdkm/java/temurin-21.0.5
+
+=== jdkm download 1 (entrada "", código 3)
+ jdkm 0.1.0-dev
+ Nenhuma JDK padrão definida.
+ ------------------------------------------------------------
+ Consultando versões disponíveis ... falhou
+ [ERRO] Não consegui falar com o servidor da Adoptium.
+        Confira a internet ou o proxy (variável HTTPS_PROXY) e tente de novo.
+
