@@ -43,8 +43,13 @@ jobs:
           # biblioteca padrão (o govulncheck falha com versões antigas).
           go-version: stable
           check-latest: true
-      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
-      - run: GOOS=windows go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - name: govulncheck (Linux)
+        run: govulncheck ./...
+      # O govulncheck roda no Linux, mas analisa o código como se fosse para
+      # o Windows, onde o jdkm é usado de verdade.
+      - name: govulncheck (Windows)
+        run: GOOS=windows govulncheck ./...
 
   build:
     needs: [test, vulncheck]
