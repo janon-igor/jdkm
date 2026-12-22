@@ -42,6 +42,9 @@ type DevPlatform struct {
 
 func (d *DevPlatform) Name() string { return "dev" }
 
+// Traits: a plataforma simulada sempre faz o papel do Windows.
+func (d *DevPlatform) Traits() Traits { return WindowsTraits }
+
 func (d *DevPlatform) ProgramFilesDir() (string, error) {
 	return filepath.Join(d.Root, "ProgramFiles"), nil
 }

@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"jdkm/internal/platform"
 )
 
 // Version é a versão de uma JDK (major.minor.security.patch+build).
@@ -194,8 +196,12 @@ func ArchName(osArch string) string {
 	return osArch
 }
 
-// HasJavaExe diz se a pasta tem bin\java.exe.
-func HasJavaExe(jdkDir string) bool {
-	fi, err := os.Stat(filepath.Join(jdkDir, "bin", "java.exe"))
-	return err == nil && fi.Mode().IsRegular()
+// HasJava diz se a pasta tem o programa do Java (bin\java.exe no Windows,
+// bin/java com permissão de execução no Linux).
+func HasJava(jdkDir string, t platform.Traits) bool {
+	fi, err := os.Stat(filepath.Join(jdkDir, "bin", t.JavaExe))
+	if err != nil || !fi.Mode().IsRegular() {
+		return false
+	}
+	return !t.Unix || fi.Mode().Perm()&0o111 != 0
 }

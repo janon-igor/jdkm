@@ -46,6 +46,8 @@ type Client struct {
 	HTTP    *http.Client
 	Policy  netx.Policy
 	Arch    string // x64 ou aarch64
+	OS      string // nome do sistema na API: windows, linux ou alpine-linux
+	Ext     string // final do arquivo escolhido: .zip ou .tar.gz
 }
 
 // ErrNetwork marca falhas de conexão ou servidor fora do ar.
@@ -96,7 +98,7 @@ func (c *Client) getJSON(ctx context.Context, u string, v any) error {
 		if errors.Is(err, netx.ErrHostNotAllowed) || ctx.Err() == context.Canceled {
 			return err
 		}
-		return fmt.Errorf("%w: %v", ErrNetwork, err)
+		return fmt.Errorf("%w: %w", ErrNetwork, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == http.StatusNotFound {
@@ -111,7 +113,7 @@ func (c *Client) getJSON(ctx context.Context, u string, v any) error {
 var errNotFound = errors.New("não encontrado")
 
 // List devolve a versão mais recente de cada linha (25, 24, ... 8) para
-// Windows na arquitetura do cliente, da mais nova para a mais velha.
+// o sistema e a arquitetura do cliente, da mais nova para a mais velha.
 func (c *Client) List(ctx context.Context) ([]Release, error) {
 	base := strings.TrimRight(c.BaseURL, "/")
 	var av availableReleases
@@ -162,7 +164,7 @@ func (c *Client) latest(ctx context.Context, base string, major int, isLTS bool)
 	q := url.Values{}
 	q.Set("architecture", c.Arch)
 	q.Set("image_type", "jdk")
-	q.Set("os", "windows")
+	q.Set("os", c.OS)
 	q.Set("vendor", "eclipse")
 	u := fmt.Sprintf("%s/assets/latest/%d/hotspot?%s", base, major, q.Encode())
 	var assets []asset
@@ -171,7 +173,7 @@ func (c *Client) latest(ctx context.Context, base string, major int, isLTS bool)
 	}
 	for _, a := range assets {
 		p := a.Binary.Package
-		if a.Binary.ImageType != "jdk" || a.Binary.OS != "windows" || !strings.HasSuffix(strings.ToLower(p.Name), ".zip") {
+		if a.Binary.ImageType != "jdk" || a.Binary.OS != c.OS || !strings.HasSuffix(strings.ToLower(p.Name), c.Ext) {
 			continue
 		}
 		if len(p.Checksum) != 64 || p.Link == "" {

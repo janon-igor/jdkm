@@ -75,7 +75,7 @@ func run(p platform.Platform, args []string) (int, error) {
 			fmt.Println(" Antes: ", before)
 		}
 		fmt.Println(" Agora: ", after)
-		if line, _, err := javaexec.Version(link); err == nil {
+		if line, _, err := javaexec.Version(link, p.Traits().JavaExe); err == nil {
 			fmt.Println(" java -version pela junction:", line)
 		} else {
 			fmt.Println(" [!] Não consegui rodar o java pela junction:", err)

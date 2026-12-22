@@ -63,8 +63,8 @@ func (a *App) cmdUpdate(args []string) error {
 		a.ui.Warn(fmt.Sprintf("A %s já é a JDK padrão. Nada mudou.", name))
 		return nil
 	}
-	if it.Miss || !jdkinfo.HasJavaExe(it.JDK.Path) {
-		return fail(ExitError, fmt.Sprintf("A pasta da JDK %s não existe mais ou não tem bin\\java.exe:", name),
+	if it.Miss || !jdkinfo.HasJava(it.JDK.Path, a.p.Traits()) {
+		return fail(ExitError, fmt.Sprintf("A pasta da JDK %s não existe mais ou não tem %s:", name, a.tx.noJava),
 			it.JDK.Path, "Baixe de novo com: jdkm download")
 	}
 
@@ -126,9 +126,9 @@ func (a *App) activate(jdkDir string) error {
 	if err := switcher.Switch(a.p, a.l.Current, jdkDir); err != nil {
 		a.log.Printf("troca falhou: %v", err)
 		return fail(ExitError, "Não consegui trocar a JDK: "+err.Error(),
-			"Feche programas que estejam usando a pasta current e tente de novo.")
+			a.tx.switchHint)
 	}
-	a.log.Printf("junction current: %q -> %q", before, jdkDir)
+	a.log.Printf("atalho current: %q -> %q", before, jdkDir)
 	_ = st.AddHistory(before, jdkDir)
 	return nil
 }
@@ -137,7 +137,7 @@ func (a *App) activate(jdkDir string) error {
 func (a *App) confirmActive() {
 	desc, _ := describe(a.l.Current)
 	a.ui.OK("JDK padrão agora: " + desc)
-	if line, ver, err := javaexec.Version(a.l.Current); err == nil {
+	if line, ver, err := javaexec.Version(a.l.Current, a.p.Traits().JavaExe); err == nil {
 		if ver != "" {
 			a.ui.Printf("      java -version confirma: %s\n", line)
 		}
@@ -153,14 +153,16 @@ func (a *App) configureEnv() error {
 		return err
 	}
 	a.ui.Println(" Primeira configuração:")
-	if err := a.env.Configure(); err != nil {
+	rep, err := a.env.Configure()
+	if err != nil {
 		a.log.Printf("configuração falhou: %v", err)
 		return fail(ExitError, "Não consegui configurar o JAVA_HOME e o PATH: "+err.Error(),
 			"Nada foi apagado. Veja o log em "+a.l.Logs)
 	}
 	a.log.Printf("JAVA_HOME e PATH do usuário configurados")
-	a.ui.Printf("   %s ok\n", dotted("JAVA_HOME  -> "+a.l.Current))
-	a.ui.Printf("   %s ok\n", dotted("PATH       -> "+envsetup.PathEntry()))
+	for _, line := range rep.Done {
+		a.ui.Printf("   %s ok\n", dotted(line))
+	}
 	a.warnConflicts()
 	return nil
 }
@@ -179,6 +181,5 @@ func dotted(s string) string {
 }
 
 func (a *App) newWindowHint() {
-	a.ui.Warn("Abra uma nova janela do CMD para ela enxergar o JAVA_HOME e o PATH.",
-		"Nas próximas trocas com update, isso não é preciso.")
+	a.ui.Warn(a.tx.newWindow, a.tx.newWindowMore...)
 }

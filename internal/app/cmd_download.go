@@ -27,7 +27,7 @@ func (a *App) cmdDownload(args []string) error {
 		switch {
 		case args[i] == "--dir":
 			if i+1 >= len(args) {
-				return fail(ExitUsage, "Falta a pasta depois de --dir.", "Exemplo: jdkm download 1 --dir D:\\jdks\\temurin-25")
+				return fail(ExitUsage, "Falta a pasta depois de --dir.", "Exemplo: jdkm download 1 --dir "+a.tx.dirSample)
 			}
 			dirArg = args[i+1]
 			i++
@@ -52,7 +52,8 @@ func (a *App) cmdDownload(args []string) error {
 
 	// 1. Catálogo.
 	a.ui.Printf(" Consultando versões disponíveis ... ")
-	cat := &catalog.Client{BaseURL: a.opt.CatalogURL, HTTP: a.opt.HTTP, Policy: a.opt.Policy, Arch: a.opt.Arch}
+	cat := &catalog.Client{BaseURL: a.opt.CatalogURL, HTTP: a.opt.HTTP, Policy: a.opt.Policy, Arch: a.opt.Arch,
+		OS: a.p.Traits().CatalogOS, Ext: a.p.Traits().ArchiveExt}
 	releases, err := cat.List(a.ctx)
 	if err != nil {
 		a.ui.Println("falhou")
@@ -68,7 +69,7 @@ func (a *App) cmdDownload(args []string) error {
 	}
 	a.ui.Println("ok")
 	if len(releases) == 0 {
-		return fail(ExitNetwork, "O servidor não devolveu nenhuma versão para Windows "+a.opt.Arch+".")
+		return fail(ExitNetwork, "O servidor não devolveu nenhuma versão para "+a.p.Traits().Label+" "+a.opt.Arch+".")
 	}
 
 	items, err := a.items()
@@ -84,7 +85,7 @@ func (a *App) cmdDownload(args []string) error {
 		return 0
 	}
 
-	a.ui.Printf(" Versões disponíveis (Eclipse Temurin, Windows %s):\n", a.opt.Arch)
+	a.ui.Printf(" Versões disponíveis (Eclipse Temurin, %s %s):\n", a.p.Traits().Label, a.opt.Arch)
 	a.ui.Println("      Nº   Versão     Tipo")
 	anyStar := false
 	for i, r := range releases {
@@ -125,7 +126,7 @@ func (a *App) cmdDownload(args []string) error {
 	}
 
 	// 3. Pasta de destino.
-	dest := filepath.Join(a.l.AdminBase, rel.FolderName())
+	dest := filepath.Join(a.l.DefaultBase(), rel.FolderName())
 	if dirArg == "" {
 		a.ui.Println()
 		ans, ok := a.ask(fmt.Sprintf(" Instalar em [%s]: ", dest))
@@ -240,7 +241,7 @@ func safeFileName(name string) string {
 		b.WriteRune(r)
 	}
 	if b.Len() == 0 {
-		return "download.zip"
+		return "download"
 	}
 	return b.String()
 }
@@ -254,10 +255,10 @@ func (a *App) validateDest(dest string, rel catalog.Release) (string, error) {
 	dest = filepath.Clean(abs)
 	if a.l.IsForbidden(dest) {
 		return "", fail(ExitUsage, "Essa pasta é protegida e não pode receber uma JDK: "+dest,
-			"Escolha uma subpasta, por exemplo "+filepath.Join(a.l.AdminBase, rel.FolderName()))
+			"Escolha uma subpasta, por exemplo "+filepath.Join(a.l.DefaultBase(), rel.FolderName()))
 	}
 	if local, err := a.p.IsLocalFixedDrive(dest); err != nil || !local {
-		return "", fail(ExitUsage, "A pasta precisa ficar num disco local (a junction não funciona em pasta de rede): "+dest)
+		return "", fail(ExitUsage, a.tx.localDisk+dest)
 	}
 	if fi, err := os.Lstat(dest); err == nil {
 		if !fi.IsDir() {

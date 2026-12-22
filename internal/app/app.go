@@ -108,7 +108,8 @@ type App struct {
 	ui       *ui.UI
 	log      *logx.Logger
 	st       *store.Store
-	env      *envsetup.Env
+	env      envsetup.Setup
+	tx       *textos
 	noHeader bool
 	verbose  bool
 	ctx      context.Context
@@ -119,10 +120,10 @@ type App struct {
 
 // Run roda o jdkm com os argumentos e devolve o código de saída.
 func Run(ctx context.Context, opt Options, args []string) int {
-	if len(args) > 0 && args[0] == adminCommand {
+	if len(args) > 0 && args[0] == adminCommand && !opt.Platform.Traits().Unix {
 		return runAdmin(ctx, opt.Platform, args[1:])
 	}
-	a := &App{opt: opt, p: opt.Platform, ctx: ctx}
+	a := &App{opt: opt, p: opt.Platform, ctx: ctx, tx: textosFor(opt.Platform.Traits())}
 	a.ui = ui.New(opt.Out, opt.In, opt.Color)
 
 	var rest []string
@@ -145,7 +146,7 @@ func Run(ctx context.Context, opt Options, args []string) int {
 		return ExitError
 	}
 	a.l = l
-	a.env = &envsetup.Env{P: a.p, L: l}
+	a.env = envsetup.New(a.p, l)
 
 	cmd := ""
 	if len(rest) > 0 {
@@ -275,13 +276,21 @@ func (a *App) openStore(create bool) (*store.Store, error) {
 	if err := os.MkdirAll(a.l.AppDir, 0o755); err != nil {
 		return nil, err
 	}
-	st, err := store.Open(a.l.DB, filepath.Join(a.l.Backup, "changes.log"))
+	st, err := store.Open(a.l.DB, filepath.Join(a.l.Backup, "changes.log"), pathCase(a.p))
 	if err != nil {
 		return nil, err
 	}
 	a.st = st
-	a.env.S = st
+	a.env.UseStore(st)
 	return st, nil
+}
+
+// pathCase diz como o banco compara caminhos neste sistema.
+func pathCase(p platform.Platform) store.PathCase {
+	if p.Traits().Unix {
+		return store.KeepCase
+	}
+	return store.FoldCase
 }
 
 // lock pega a trava de execução única. Espera até 10 segundos.
@@ -413,9 +422,7 @@ func (a *App) warnConflicts() {
 	}
 	a.log.Printf("conflito no PATH: %s", conf[0])
 	a.ui.Warn("O java que o PATH encontra primeiro não é o do jdkm:",
-		conf[0],
-		"Tire essa pasta do PATH do sistema (pede administrador).",
-		"O comando doctor, que faz isso sozinho, chega na fase 2.")
+		append([]string{conf[0]}, a.tx.pathConflict...)...)
 }
 
 // ask faz uma pergunta marcando que Ctrl+C deve cancelar na hora.

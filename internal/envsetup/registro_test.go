@@ -11,18 +11,18 @@ import (
 	"jdkm/internal/store"
 )
 
-func newEnv(t *testing.T) (*Env, *platform.DevPlatform) {
+func newEnv(t *testing.T) (*Registry, *platform.DevPlatform) {
 	p := platform.NewDev(t.TempDir())
 	l, err := layout.Resolve(p)
 	if err != nil {
 		t.Fatal(err)
 	}
-	st, err := store.Open(l.DB, filepath.Join(l.Backup, "changes.log"))
+	st, err := store.Open(l.DB, filepath.Join(l.Backup, "changes.log"), store.FoldCase)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	return &Env{P: p, L: l, S: st}, p
+	return &Registry{P: p, L: l, S: st}, p
 }
 
 func TestConfigureAndRestore(t *testing.T) {
@@ -34,7 +34,7 @@ func TestConfigureAndRestore(t *testing.T) {
 	if owner != OwnerOther {
 		t.Fatal("deveria ver JAVA_HOME de outro")
 	}
-	if err := e.Configure(); err != nil {
+	if _, err := e.Configure(); err != nil {
 		t.Fatal(err)
 	}
 	if ok, _ := e.IsConfigured(); !ok {
@@ -45,7 +45,7 @@ func TestConfigureAndRestore(t *testing.T) {
 		t.Errorf("PATH errado: %+v", up)
 	}
 	// Configurar de novo não duplica nada.
-	if err := e.Configure(); err != nil {
+	if _, err := e.Configure(); err != nil {
 		t.Fatal(err)
 	}
 	up2, _ := p.GetEnv(platform.User, "Path")
@@ -82,7 +82,7 @@ func TestConfigureAndRestore(t *testing.T) {
 
 func TestRestoreSkipsWhenUserChanged(t *testing.T) {
 	e, p := newEnv(t)
-	if err := e.Configure(); err != nil {
+	if _, err := e.Configure(); err != nil {
 		t.Fatal(err)
 	}
 	p.SetEnvForTest(platform.User, "JAVA_HOME", platform.EnvValue{Value: `D:\minha-jdk`})
@@ -99,7 +99,7 @@ func TestRestoreSkipsWhenUserChanged(t *testing.T) {
 
 func TestRestoreDeletesWhenNoneBefore(t *testing.T) {
 	e, p := newEnv(t)
-	if err := e.Configure(); err != nil {
+	if _, err := e.Configure(); err != nil {
 		t.Fatal(err)
 	}
 	bk, _ := e.LoadBackup()
@@ -119,7 +119,7 @@ func TestPathConflicts(t *testing.T) {
 	os.MkdirAll(oracle, 0o755)
 	os.WriteFile(filepath.Join(oracle, "java.exe"), []byte("x"), 0o644)
 	p.SetEnvForTest(platform.System, "Path", platform.EnvValue{Value: `C:\Windows;` + oracle})
-	if err := e.Configure(); err != nil {
+	if _, err := e.Configure(); err != nil {
 		t.Fatal(err)
 	}
 	conf, err := e.PathConflicts()

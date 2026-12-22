@@ -25,6 +25,8 @@ type winPlatform struct{}
 
 func (p *winPlatform) Name() string { return "windows" }
 
+func (p *winPlatform) Traits() Traits { return WindowsTraits }
+
 // knownFolder pergunta ao Windows pela pasta. Se falhar, usa a variável de
 // ambiente equivalente.
 func knownFolder(id *windows.KNOWNFOLDERID, envName string) (string, error) {

@@ -13,7 +13,6 @@ import (
 	"context"
 	"errors"
 	"flag"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -204,9 +203,9 @@ func installZip(ctx context.Context, p platform.Platform, l *layout.Layout, zipP
 		return err
 	}
 	rel, err := jdkinfo.ReadRelease(partial)
-	if err != nil || !jdkinfo.HasJavaExe(partial) {
+	if err != nil || !jdkinfo.HasJava(partial, p.Traits()) {
 		_ = safety.RemoveTree(p, partial)
-		return fmt.Errorf("o arquivo baixado não parece uma JDK (sem release ou sem bin\\java.exe)")
+		return errors.New(textosFor(p.Traits()).notAJDK)
 	}
 	if err := os.Rename(partial, dest); err != nil {
 		_ = safety.RemoveTree(p, partial)

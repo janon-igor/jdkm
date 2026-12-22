@@ -46,7 +46,7 @@ func TestListParsesAndSorts(t *testing.T) {
 	srvURL = srv.URL
 	u, _ := url.Parse(srv.URL)
 	pol := netx.Policy{AllowedHosts: []string{u.Hostname()}, AllowHTTP: true}
-	c := &Client{BaseURL: srv.URL + "/v3", HTTP: netx.Client(pol, nil), Policy: pol, Arch: "x64"}
+	c := &Client{BaseURL: srv.URL + "/v3", HTTP: netx.Client(pol, nil), Policy: pol, Arch: "x64", OS: "windows", Ext: ".zip"}
 	rels, err := c.List(context.Background())
 	if err != nil {
 		t.Fatal(err)
@@ -73,7 +73,7 @@ func atoi(s string) int {
 
 func TestListNetworkError(t *testing.T) {
 	pol := netx.Policy{AllowedHosts: []string{"127.0.0.1"}, AllowHTTP: true}
-	c := &Client{BaseURL: "http://127.0.0.1:1/v3", HTTP: netx.Client(pol, nil), Policy: pol, Arch: "x64"}
+	c := &Client{BaseURL: "http://127.0.0.1:1/v3", HTTP: netx.Client(pol, nil), Policy: pol, Arch: "x64", OS: "windows", Ext: ".zip"}
 	if _, err := c.List(context.Background()); !errors.Is(err, ErrNetwork) {
 		t.Errorf("esperava ErrNetwork, veio %v", err)
 	}

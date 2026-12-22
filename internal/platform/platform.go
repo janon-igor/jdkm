@@ -43,8 +43,46 @@ var (
 	ErrNotJunction = errors.New("o caminho não é uma junction")
 )
 
+// Traits são as diferenças entre os sistemas que o resto do código precisa
+// conhecer. O que muda por sistema vem daqui, nunca de um "if" pelo nome.
+type Traits struct {
+	// Unix liga as regras do Linux: permissão de execução, maiúsculas e
+	// minúsculas diferentes nos caminhos e troca do atalho em um passo só.
+	Unix bool
+	// JavaExe é o nome do programa do Java dentro de bin.
+	JavaExe string
+	// CatalogOS é o nome do sistema na API da Adoptium.
+	CatalogOS string
+	// Label é o nome do sistema para mostrar na tela.
+	Label string
+	// ArchiveExt é o final do arquivo que o catálogo escolhe.
+	ArchiveExt string
+	// Musl diz que o sistema usa a biblioteca musl (Alpine), que precisa de
+	// uma JDK própria.
+	Musl bool
+	// HomeAlias entra no lugar da pasta do usuário nos logs.
+	HomeAlias string
+	// Protected são pastas do sistema que nunca recebem nem perdem uma JDK.
+	Protected []string
+	// ProtectedTrees são pastas do sistema em que nem as subpastas podem.
+	ProtectedTrees []string
+}
+
+// WindowsTraits são as características do Windows, usadas também pela
+// plataforma simulada dos testes.
+var WindowsTraits = Traits{
+	JavaExe:    "java.exe",
+	CatalogOS:  "windows",
+	Label:      "Windows",
+	ArchiveExt: ".zip",
+	HomeAlias:  "%USERPROFILE%",
+}
+
 // Platform é o conjunto de operações que o jdkm precisa do sistema.
 type Platform interface {
+	// Traits diz o que é diferente neste sistema.
+	Traits() Traits
+
 	// Pastas lidas do sistema, nunca fixas no código.
 	ProgramFilesDir() (string, error)
 	LocalAppDataDir() (string, error)
@@ -88,6 +126,6 @@ type Platform interface {
 	// SetupConsole liga UTF-8 e cores. Devolve true se cores funcionam.
 	SetupConsole() bool
 
-	// Name devolve "windows" ou "dev".
+	// Name devolve "windows", "linux" ou "dev".
 	Name() string
 }

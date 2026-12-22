@@ -38,7 +38,7 @@ const helpGeneral = ` Uso: jdkm <comando> [opções]
    --no-color         Sem cores
 `
 
-var helpCommands = map[string]string{
+var helpWindows = map[string]string{
 	"list": ` jdkm list
 
  Mostra a JDK padrão e, abaixo, uma lista numerada das JDKs instaladas
@@ -104,7 +104,7 @@ func (a *App) cmdHelp(cmd string) error {
 		a.ui.Printf("%s", helpGeneral)
 		return nil
 	}
-	if text, ok := helpCommands[cmd]; ok {
+	if text, ok := a.tx.help[cmd]; ok {
 		a.ui.Printf("%s", text)
 		return nil
 	}
@@ -159,7 +159,7 @@ func (a *App) printItems(items []item) {
 		if it.Miss {
 			suffix += "   (pasta não encontrada)"
 		}
-		a.ui.Printf("   %s%2d  %-10s  %-8s  ...\\%s%s\n", mark, it.N, it.JDK.Vendor, it.Ver.String(),
-			filepath.Base(it.JDK.Path), suffix)
+		a.ui.Printf("   %s%2d  %-10s  %-8s  %s%s%s\n", mark, it.N, it.JDK.Vendor, it.Ver.String(),
+			a.tx.shortDir, filepath.Base(it.JDK.Path), suffix)
 	}
 }

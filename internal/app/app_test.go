@@ -425,7 +425,7 @@ func TestUninstallRefusesTamperedDB(t *testing.T) {
 	os.MkdirAll(victim, 0o755)
 	os.WriteFile(filepath.Join(victim, "kernel32.dll"), []byte("x"), 0o644)
 	installer.WriteMarker(victim, "x", "x") // até com marcador falso
-	st, err := store.Open(e.l.DB, "")
+	st, err := store.Open(e.l.DB, "", store.FoldCase)
 	if err != nil {
 		t.Fatal(err)
 	}
