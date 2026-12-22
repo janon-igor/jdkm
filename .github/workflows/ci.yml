@@ -17,10 +17,13 @@ jobs:
         os: [windows-2022, windows-2025, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          # A versão mais nova do Go, com as correções de segurança da
+          # biblioteca padrão (o govulncheck falha com versões antigas).
+          go-version: stable
+          check-latest: true
       - run: go vet ./...
       # O detector de corridas (-race) precisa de compilador C; roda só no Linux.
       - name: go test (Linux, com -race)
@@ -33,10 +36,13 @@ jobs:
   vulncheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          # A versão mais nova do Go, com as correções de segurança da
+          # biblioteca padrão (o govulncheck falha com versões antigas).
+          go-version: stable
+          check-latest: true
       - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
       - run: GOOS=windows go run golang.org/x/vuln/cmd/govulncheck@latest ./...
 
@@ -44,10 +50,13 @@ jobs:
     needs: [test, vulncheck]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          # A versão mais nova do Go, com as correções de segurança da
+          # biblioteca padrão (o govulncheck falha com versões antigas).
+          go-version: stable
+          check-latest: true
       - run: ./scripts/build.sh
       - uses: actions/upload-artifact@v4
         with:

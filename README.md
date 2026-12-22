@@ -82,7 +82,9 @@ A ordem de tudo isso está em [docs/roadmap.md](docs/roadmap.md).
 
 ## Compilar
 
-Precisa do Go 1.26 ou mais novo.
+Precisa do Go 1.26 ou mais novo. O `go.mod` pede o toolchain Go 1.27.5, que o
+Go baixa sozinho, para os executáveis saírem com as correções de segurança
+da biblioteca padrão.
 
 ```
 scripts\build.cmd 0.1.0          (no Windows)
